@@ -127,4 +127,14 @@ dreamex/
 - App: heart and comment buttons on videos, comments sheet, Follow button and counts on profiles,
   For you / Following switch on Home.
 
-**Next: Phase 9 — Notifications and messaging.**
+**Phase 9 — Notifications and messaging: done (in-app).**
+
+- Flyway V6: `notifications` and `messages`.
+- Likes (once per person per video), comments and follows (once per person) create notifications for the owner.
+- `GET /api/inbox/unread` (badge numbers), `GET /api/notifications`, `POST /api/notifications/read-all`.
+- `GET /api/messages` (conversation list), `GET/POST /api/messages/{username}` (chat; opening it marks messages read).
+- App: Inbox tab with badge (checked every 30 s), Activity and Messages lists, chat screen (checks every 5 s),
+  Message button on profiles.
+- Phone push notifications (Firebase) are not set up yet.
+
+**Next: Phase 10 — Testing, security and deployment.**

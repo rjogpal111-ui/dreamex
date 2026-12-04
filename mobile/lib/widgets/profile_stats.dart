@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api/api_client.dart';
 import '../auth/auth_controller.dart';
 import '../models/profile_details.dart';
+import '../screens/chat_screen.dart';
 
 /// Followers / following / videos counts, plus a Follow button on other people's profiles.
 class ProfileStats extends StatefulWidget {
@@ -95,12 +96,25 @@ class _ProfileStatsState extends State<ProfileStats> {
       ),
       if (!details.me) ...[
         const SizedBox(height: 16),
-        SizedBox(
-          width: 200,
-          child: _following
-              ? OutlinedButton(onPressed: _busy ? null : _toggleFollow, child: const Text('Following'))
-              : FilledButton(onPressed: _busy ? null : _toggleFollow, child: const Text('Follow')),
-        ),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          SizedBox(
+            width: 140,
+            child: _following
+                ? OutlinedButton(onPressed: _busy ? null : _toggleFollow, child: const Text('Following'))
+                : FilledButton(onPressed: _busy ? null : _toggleFollow, child: const Text('Follow')),
+          ),
+          const SizedBox(width: 12),
+          SizedBox(
+            width: 140,
+            child: OutlinedButton.icon(
+              icon: const Icon(Icons.mail_outline, size: 18),
+              label: const Text('Message'),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => ChatScreen(controller: widget.controller, other: details.user),
+              )),
+            ),
+          ),
+        ]),
       ],
     ]);
   }

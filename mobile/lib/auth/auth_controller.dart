@@ -77,6 +77,27 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
+  int unreadNotifications = 0;
+  int unreadMessages = 0;
+
+  int get unreadTotal => unreadNotifications + unreadMessages;
+
+  /// Asks the server how many unread notifications and messages there are.
+  Future<void> refreshUnread() async {
+    final current = _token;
+    if (current == null) return;
+    try {
+      final (notifications, messages) = await api.unreadCounts(current);
+      if (notifications != unreadNotifications || messages != unreadMessages) {
+        unreadNotifications = notifications;
+        unreadMessages = messages;
+        notifyListeners();
+      }
+    } on ApiException {
+      // A missed badge update is not worth an error message.
+    }
+  }
+
   /// Replaces the signed-in user, e.g. after a new profile photo.
   void updateUser(User updated) {
     user = updated;

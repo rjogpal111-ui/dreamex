@@ -101,6 +101,16 @@ void main() {
     expect(find.widgetWithText(TextField, 'Building Dreamex'), findsOneWidget);
   });
 
+  testWidgets('inbox tab shows activity and messages switch', (tester) async {
+    await tester.pumpWidget(DreamexApp(controller: signedInController()));
+
+    await tester.tap(find.text('Inbox'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Activity'), findsOneWidget);
+    expect(find.text('Messages'), findsOneWidget);
+  });
+
   testWidgets('search tab starts with a hint', (tester) async {
     await tester.pumpWidget(DreamexApp(controller: signedInController()));
 

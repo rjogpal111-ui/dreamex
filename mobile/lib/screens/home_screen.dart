@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../auth/auth_controller.dart';
@@ -7,6 +9,7 @@ import '../widgets/profile_stats.dart';
 import '../widgets/video_feed.dart';
 import '../widgets/video_grid.dart';
 import 'edit_profile_screen.dart';
+import 'inbox_tab.dart';
 import 'search_tab.dart';
 import 'upload_screen.dart';
 
@@ -23,8 +26,25 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _tab = 0;
   bool _followingFeed = false;
+  Timer? _unreadPoll;
 
-  static const _titles = ['Dreamex', 'Search', 'Profile'];
+  static const _titles = ['Dreamex', 'Search', 'Inbox', 'Profile'];
+
+  @override
+  void initState() {
+    super.initState();
+    // Keep the Inbox badge fresh while the app is open.
+    if (widget.controller.token != null) {
+      widget.controller.refreshUnread();
+      _unreadPoll = Timer.periodic(const Duration(seconds: 30), (_) => widget.controller.refreshUnread());
+    }
+  }
+
+  @override
+  void dispose() {
+    _unreadPoll?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -60,6 +80,7 @@ class _HomeScreenState extends State<HomeScreen> {
             version: controller.videosVersion,
           ),
           SearchTab(controller: controller),
+          InboxTab(controller: controller, active: _tab == 2),
           _MyProfileTab(controller: controller),
         ],
       ),
@@ -73,10 +94,19 @@ class _HomeScreenState extends State<HomeScreen> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (index) => setState(() => _tab = index),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-          NavigationDestination(icon: Icon(Icons.search), label: 'Search'),
-          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profile'),
+        destinations: [
+          const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
+          const NavigationDestination(icon: Icon(Icons.search), label: 'Search'),
+          NavigationDestination(
+            icon: Badge(
+              isLabelVisible: controller.unreadTotal > 0,
+              label: Text('${controller.unreadTotal}'),
+              child: const Icon(Icons.inbox_outlined),
+            ),
+            selectedIcon: const Icon(Icons.inbox),
+            label: 'Inbox',
+          ),
+          const NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profile'),
         ],
       ),
     );
