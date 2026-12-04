@@ -24,3 +24,9 @@ services:
         generateValue: true
       - key: CLOUDINARY_URL
         sync: false
+      - key: FIREBASE_SERVICE_ACCOUNT
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false

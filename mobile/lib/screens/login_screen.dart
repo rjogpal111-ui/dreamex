@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
 import '../auth/auth_controller.dart';
+import 'forgot_password_screen.dart';
 import 'register_screen.dart';
 import 'server_dialog.dart';
 
@@ -112,6 +113,15 @@ class _LoginScreenState extends State<LoginScreen> {
                                 RegisterScreen(controller: widget.controller),
                           )),
                   child: const Text('New here? Create an account'),
+                ),
+                TextButton(
+                  onPressed: _busy
+                      ? null
+                      : () => Navigator.of(context).push(MaterialPageRoute<void>(
+                            builder: (_) => ForgotPasswordScreen(
+                                controller: widget.controller, email: _email.text.trim()),
+                          )),
+                  child: const Text('Forgot password?'),
                 ),
               ],
             ),

@@ -4,11 +4,13 @@ import 'api/api_client.dart';
 import 'auth/auth_controller.dart';
 import 'auth/key_value_store.dart';
 import 'config.dart';
+import 'push/push_service.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await PushService.init();
   final controller = AuthController(
     store: const SecureKeyValueStore(),
     api: ApiClient(baseUrl: defaultApiBaseUrl),

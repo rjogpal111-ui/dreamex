@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../api/api_client.dart';
 import '../models/user.dart';
+import '../push/push_service.dart';
 import 'key_value_store.dart';
 
 enum AuthStatus { loading, signedOut, signedIn }
@@ -37,6 +38,7 @@ class AuthController extends ChangeNotifier {
       user = await api.me(savedToken);
       _token = savedToken;
       _setStatus(AuthStatus.signedIn);
+      _registerPush();
     } on ApiException catch (e) {
       if (e.statusCode == 401) await store.write(_tokenKey, null);
       user = null;
@@ -105,6 +107,8 @@ class AuthController extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    final current = _token;
+    if (current != null) await PushService.unregister(api, current);
     await store.write(_tokenKey, null);
     _token = null;
     user = null;
@@ -122,6 +126,13 @@ class AuthController extends ChangeNotifier {
     _token = result.token;
     user = result.user;
     _setStatus(AuthStatus.signedIn);
+    _registerPush();
+  }
+
+  void _registerPush() {
+    final current = _token;
+    if (current == null) return;
+    PushService.register(api, current, onForegroundMessage: refreshUnread);
   }
 
   void _setStatus(AuthStatus value) {

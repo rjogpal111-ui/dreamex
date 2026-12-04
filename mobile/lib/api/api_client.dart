@@ -57,6 +57,25 @@ class ApiClient {
     return _authResult(json);
   }
 
+  /// Emails a 6-digit reset code (if the email has an account).
+  Future<void> forgotPassword(String email) async {
+    await _request('POST', '/api/auth/forgot-password', body: {'email': email.trim()});
+  }
+
+  Future<void> resetPassword(String email, String code, String newPassword) async {
+    await _request('POST', '/api/auth/reset-password',
+        body: {'email': email.trim(), 'code': code.trim(), 'newPassword': newPassword});
+  }
+
+  /// Tells the server this phone's Firebase address, for pop-up notifications.
+  Future<void> registerDevice(String token, String deviceToken) async {
+    await _request('PUT', '/api/devices', token: token, body: {'token': deviceToken});
+  }
+
+  Future<void> removeDevice(String token, String deviceToken) async {
+    await _request('POST', '/api/devices/remove', token: token, body: {'token': deviceToken});
+  }
+
   Future<User> me(String token) async {
     final json = await _send('GET', '/api/users/me', token: token);
     return User.fromJson(json);

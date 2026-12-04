@@ -44,6 +44,13 @@ management:
         enabled: true
 
 dreamex:
+  push:
+    # Firebase service account JSON (whole file, or base64 of it). Empty = phone pop-ups off.
+    firebase-service-account: ${FIREBASE_SERVICE_ACCOUNT:}
+  mail:
+    # Brevo (brevo.com) API key and a sender address verified in Brevo. Empty = emails off.
+    brevo-api-key: ${BREVO_API_KEY:}
+    from: ${MAIL_FROM:}
   cloudinary:
     # From the Cloudinary dashboard: "API environment variable", cloudinary://KEY:SECRET@CLOUD_NAME
     url: ${CLOUDINARY_URL:}
