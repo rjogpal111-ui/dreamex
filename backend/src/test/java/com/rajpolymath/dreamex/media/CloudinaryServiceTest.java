@@ -48,6 +48,15 @@ class CloudinaryServiceTest {
     }
 
     @Test
+    void forgivesCopyPasteSlips() {
+        CloudinaryService pasted = new CloudinaryService(
+                " CLOUDINARY_URL=cloudinary://111:sec ret@my-cloud\n", clock);
+        assertThat(pasted.isConfigured()).isTrue();
+        assertThat(pasted.ticket(MediaKind.VIDEO, 1L).apiKey()).isEqualTo("111");
+        assertThat(pasted.ticket(MediaKind.VIDEO, 1L).uploadUrl()).contains("/my-cloud/");
+    }
+
+    @Test
     void missingSettingsSwitchUploadsOff() {
         CloudinaryService off = new CloudinaryService("", clock);
         assertThat(off.isConfigured()).isFalse();
