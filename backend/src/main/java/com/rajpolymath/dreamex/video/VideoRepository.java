@@ -3,6 +3,8 @@ package com.rajpolymath.dreamex.video;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
@@ -19,4 +21,11 @@ public interface VideoRepository extends JpaRepository<Video, Long> {
     Optional<Video> findWithAuthorById(Long id);
 
     boolean existsByPublicId(String publicId);
+
+    long countByAuthorId(Long authorId);
+
+    /** Newest videos from the people this user follows. */
+    @Query("select v from Video v join fetch v.author a where a.id in "
+            + "(select f.followeeId from Follow f where f.followerId = :me) order by v.createdAt desc, v.id desc")
+    List<Video> followingFeed(@Param("me") Long me, Pageable pageable);
 }

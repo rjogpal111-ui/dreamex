@@ -59,9 +59,9 @@ public class UserController {
         return profileService.search(query);
     }
 
-    /** Anyone's public profile. */
+    /** Anyone's public profile, with follower/following/video counts. */
     @GetMapping("/{username}")
-    public ProfileResponse profile(@PathVariable String username) {
-        return profileService.byUsername(username);
+    public ProfileDetailsResponse profile(@AuthenticationPrincipal Long userId, @PathVariable String username) {
+        return profileService.details(userId, username);
     }
 }

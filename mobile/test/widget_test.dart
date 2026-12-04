@@ -48,9 +48,20 @@ void main() {
     await tester.pumpWidget(DreamexApp(controller: signedInController()));
 
     expect(find.textContaining('Tap + to post the first one'), findsOneWidget);
+    expect(find.text('For you'), findsOneWidget);
+    expect(find.text('Following'), findsOneWidget);
     expect(find.byIcon(Icons.logout), findsOneWidget);
     expect(find.byTooltip('Upload video'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
+  });
+
+  testWidgets('following switch changes the empty-feed message', (tester) async {
+    await tester.pumpWidget(DreamexApp(controller: signedInController()));
+
+    await tester.tap(find.text('Following'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('people you follow'), findsOneWidget);
   });
 
   testWidgets('profile tab shows name, username, bio and edit button', (tester) async {

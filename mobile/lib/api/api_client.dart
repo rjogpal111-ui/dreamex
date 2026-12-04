@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../models/comment.dart';
+import '../models/profile_details.dart';
 import '../models/upload_ticket.dart';
 import '../models/user.dart';
 import '../models/video.dart';
@@ -103,6 +105,48 @@ class ApiClient {
     final body = await _request('GET', '/api/videos?page=$page', token: token);
     if (body is! List) return const [];
     return body.whereType<Map<String, dynamic>>().map(Video.fromJson).toList(growable: false);
+  }
+
+  /// Newest videos from people you follow.
+  Future<List<Video>> followingVideos(String token, {int page = 0}) async {
+    final body = await _request('GET', '/api/videos/following?page=$page', token: token);
+    if (body is! List) return const [];
+    return body.whereType<Map<String, dynamic>>().map(Video.fromJson).toList(growable: false);
+  }
+
+  /// Returns the new like count.
+  Future<int> setLiked(String token, int videoId, bool liked) async {
+    final json =
+        await _send(liked ? 'PUT' : 'DELETE', '/api/videos/$videoId/like', token: token);
+    return (json['likeCount'] as num?)?.toInt() ?? 0;
+  }
+
+  Future<List<Comment>> comments(String token, int videoId, {int page = 0}) async {
+    final body = await _request('GET', '/api/videos/$videoId/comments?page=$page', token: token);
+    if (body is! List) return const [];
+    return body.whereType<Map<String, dynamic>>().map(Comment.fromJson).toList(growable: false);
+  }
+
+  Future<Comment> addComment(String token, int videoId, String text) async {
+    final json = await _send('POST', '/api/videos/$videoId/comments',
+        token: token, body: {'body': text});
+    return Comment.fromJson(json);
+  }
+
+  Future<void> deleteComment(String token, int commentId) async {
+    await _request('DELETE', '/api/comments/$commentId', token: token);
+  }
+
+  Future<ProfileDetails> profileDetails(String token, String username) async {
+    final json = await _send('GET', '/api/users/${Uri.encodeComponent(username)}', token: token);
+    return ProfileDetails.fromJson(json);
+  }
+
+  /// Returns the new follower count.
+  Future<int> setFollowing(String token, String username, bool follow) async {
+    final json = await _send(follow ? 'PUT' : 'DELETE',
+        '/api/users/${Uri.encodeComponent(username)}/follow', token: token);
+    return (json['followerCount'] as num?)?.toInt() ?? 0;
   }
 
   Future<void> deleteVideo(String token, int videoId) async {

@@ -4,6 +4,8 @@ import com.rajpolymath.dreamex.common.error.BadRequestException;
 import com.rajpolymath.dreamex.common.error.ResourceNotFoundException;
 import com.rajpolymath.dreamex.media.CloudinaryService;
 import com.rajpolymath.dreamex.media.MediaKind;
+import com.rajpolymath.dreamex.social.FollowRepository;
+import com.rajpolymath.dreamex.video.VideoRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,10 +19,15 @@ public class ProfileService {
 
     private final UserRepository userRepository;
     private final CloudinaryService cloudinary;
+    private final FollowRepository followRepository;
+    private final VideoRepository videoRepository;
 
-    public ProfileService(UserRepository userRepository, CloudinaryService cloudinary) {
+    public ProfileService(UserRepository userRepository, CloudinaryService cloudinary,
+                          FollowRepository followRepository, VideoRepository videoRepository) {
         this.userRepository = userRepository;
         this.cloudinary = cloudinary;
+        this.followRepository = followRepository;
+        this.videoRepository = videoRepository;
     }
 
     /** Use a photo the user uploaded to Cloudinary with an avatar upload ticket. */
@@ -63,11 +70,20 @@ public class ProfileService {
         return UserResponse.from(userRepository.saveAndFlush(user));
     }
 
+    /** Public profile with follower, following and video counts as seen by the viewer. */
     @Transactional(readOnly = true)
-    public ProfileResponse byUsername(String username) {
-        return userRepository.findByUsername(username.trim().toLowerCase(Locale.ROOT))
-                .map(ProfileResponse::from)
+    public ProfileDetailsResponse details(Long viewerId, String username) {
+        User user = userRepository.findByUsername(username.trim().toLowerCase(Locale.ROOT))
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        Long id = user.getId();
+        boolean me = id.equals(viewerId);
+        return new ProfileDetailsResponse(id, user.getUsername(), user.getDisplayName(), user.getBio(),
+                user.getAvatarUrl(), user.getCreatedAt(),
+                followRepository.countByFolloweeId(id),
+                followRepository.countByFollowerId(id),
+                videoRepository.countByAuthorId(id),
+                !me && viewerId != null && followRepository.existsByFollowerIdAndFolloweeId(viewerId, id),
+                me);
     }
 
     @Transactional(readOnly = true)
