@@ -1,6 +1,7 @@
 package com.rajpolymath.dreamex.media;
 
 import com.rajpolymath.dreamex.common.error.ServiceUnavailableException;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -30,6 +31,7 @@ public class CloudinaryService {
     private final String cloudName;
     private final Clock clock;
 
+    @Autowired
     public CloudinaryService(@Value("${dreamex.cloudinary.url:}") String cloudinaryUrl) {
         this(cloudinaryUrl, Clock.systemUTC());
     }
