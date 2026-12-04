@@ -57,6 +57,32 @@ class ApiClient {
     return User.fromJson(json);
   }
 
+  /// Fields left null stay unchanged on the server.
+  Future<User> updateProfile(String token, {String? displayName, String? bio}) async {
+    final json = await _send('PATCH', '/api/users/me', token: token, body: {
+      if (displayName != null) 'displayName': displayName,
+      if (bio != null) 'bio': bio,
+    });
+    return User.fromJson(json);
+  }
+
+  Future<User> profile(String token, String username) async {
+    final json = await _send('GET', '/api/users/${Uri.encodeComponent(username)}',
+        token: token);
+    return User.fromJson(json);
+  }
+
+  Future<List<User>> searchUsers(String token, String query) async {
+    final body = await _request(
+        'GET', '/api/users/search?q=${Uri.encodeQueryComponent(query)}',
+        token: token);
+    if (body is! List) return const [];
+    return body
+        .whereType<Map<String, dynamic>>()
+        .map(User.fromJson)
+        .toList(growable: false);
+  }
+
   AuthResult _authResult(Map<String, dynamic> json) => AuthResult(
         json['accessToken'] as String,
         User.fromJson(json['user'] as Map<String, dynamic>),
@@ -68,6 +94,17 @@ class ApiClient {
   }
 
   Future<Map<String, dynamic>> _send(
+    String method,
+    String path, {
+    Map<String, dynamic>? body,
+    String? token,
+  }) async {
+    final decoded = await _request(method, path, body: body, token: token);
+    return decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+  }
+
+  /// Sends a request and returns the decoded JSON body (a map, a list or null).
+  Future<dynamic> _request(
     String method,
     String path, {
     Map<String, dynamic>? body,
@@ -90,17 +127,19 @@ class ApiClient {
           'Cannot reach the server. Check your internet and the server address.');
     }
 
-    Map<String, dynamic> json = {};
+    dynamic decoded;
     if (response.body.isNotEmpty) {
       try {
-        final decoded = jsonDecode(response.body);
-        if (decoded is Map<String, dynamic>) json = decoded;
+        decoded = jsonDecode(response.body);
       } on FormatException {
-        // Not JSON: keep the empty map and fall back to a generic message.
+        // Not JSON: fall back to a generic message below.
       }
     }
 
-    if (response.statusCode >= 200 && response.statusCode < 300) return json;
+    if (response.statusCode >= 200 && response.statusCode < 300) return decoded;
+
+    final Map<String, dynamic> json =
+        decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
 
     final fieldErrors = <String, String>{};
     final raw = json['fieldErrors'];

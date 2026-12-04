@@ -12,6 +12,16 @@ void main() {
         api: ApiClient(baseUrl: 'http://server'),
       );
 
+  AuthController signedInController() => newController()
+    ..user = const User(
+      id: 1,
+      email: 'raj@example.com',
+      username: 'raj',
+      displayName: 'Raj',
+      bio: 'Building Dreamex',
+    )
+    ..status = AuthStatus.signedIn;
+
   testWidgets('shows the login screen when signed out', (tester) async {
     final controller = newController();
     await controller.start();
@@ -34,15 +44,44 @@ void main() {
     expect(find.text('Enter your email and password'), findsOneWidget);
   });
 
-  testWidgets('shows the home screen when signed in', (tester) async {
-    final controller = newController()
-      ..user = const User(id: 1, email: 'raj@example.com', username: 'raj', displayName: 'Raj')
-      ..status = AuthStatus.signedIn;
-
-    await tester.pumpWidget(DreamexApp(controller: controller));
+  testWidgets('home tab greets the signed-in user', (tester) async {
+    await tester.pumpWidget(DreamexApp(controller: signedInController()));
 
     expect(find.text('Welcome, Raj'), findsOneWidget);
-    expect(find.text('@raj'), findsOneWidget);
     expect(find.byIcon(Icons.logout), findsOneWidget);
+    expect(find.text('Profile'), findsOneWidget);
+  });
+
+  testWidgets('profile tab shows name, username, bio and edit button', (tester) async {
+    await tester.pumpWidget(DreamexApp(controller: signedInController()));
+
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('@raj'), findsOneWidget);
+    expect(find.text('Building Dreamex'), findsOneWidget);
+    expect(find.text('raj@example.com'), findsOneWidget);
+    expect(find.text('Edit profile'), findsOneWidget);
+  });
+
+  testWidgets('edit profile screen is filled with current values', (tester) async {
+    await tester.pumpWidget(DreamexApp(controller: signedInController()));
+
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit profile'));
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(TextField, 'Raj'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Building Dreamex'), findsOneWidget);
+  });
+
+  testWidgets('search tab starts with a hint', (tester) async {
+    await tester.pumpWidget(DreamexApp(controller: signedInController()));
+
+    await tester.tap(find.text('Search'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Find friends on Dreamex'), findsOneWidget);
   });
 }
