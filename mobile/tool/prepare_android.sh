@@ -42,3 +42,32 @@ if [ -f android-config/google-services.json ] && [ -f "$app_gradle" ]; then
 else
   echo "No google-services.json yet: building without push notifications"
 fi
+
+# Play Store builds: when android/key.properties exists, sign release builds with the upload key.
+if [ -f android/key.properties ] && [ -f "$app_gradle" ] && ! grep -q 'dreamexRelease' "$app_gradle"; then
+  cat >> "$app_gradle" <<'KTS'
+
+val dreamexKeyProps = java.util.Properties().apply {
+    val f = rootProject.file("key.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+if (!dreamexKeyProps.isEmpty) {
+    android {
+        signingConfigs {
+            create("dreamexRelease") {
+                storeFile = file(dreamexKeyProps.getProperty("storeFile"))
+                storePassword = dreamexKeyProps.getProperty("storePassword")
+                keyAlias = dreamexKeyProps.getProperty("keyAlias")
+                keyPassword = dreamexKeyProps.getProperty("keyPassword")
+            }
+        }
+        buildTypes {
+            getByName("release") {
+                signingConfig = signingConfigs.getByName("dreamexRelease")
+            }
+        }
+    }
+}
+KTS
+  echo "Release signing set up"
+fi
