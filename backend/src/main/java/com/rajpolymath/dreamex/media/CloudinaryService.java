@@ -57,7 +57,7 @@ public class CloudinaryService {
     CloudinaryService(String cloudinaryUrl, Clock clock, boolean deleteRemote) {
         this.clock = clock;
         this.deleteRemote = deleteRemote;
-        Matcher m = URL.matcher(cloudinaryUrl == null ? "" : cloudinaryUrl.trim());
+        Matcher m = URL.matcher(clean(cloudinaryUrl));
         if (m.matches()) {
             this.apiKey = m.group(1);
             this.apiSecret = m.group(2);
@@ -67,6 +67,17 @@ public class CloudinaryService {
             this.apiSecret = null;
             this.cloudName = null;
         }
+    }
+
+    /** Forgives common copy-paste slips: spaces, quotes, and a leading "CLOUDINARY_URL=". */
+    static String clean(String raw) {
+        if (raw == null) return "";
+        String v = raw.replaceAll("\\s+", "");
+        if (v.regionMatches(true, 0, "CLOUDINARY_URL=", 0, "CLOUDINARY_URL=".length())) {
+            v = v.substring("CLOUDINARY_URL=".length());
+        }
+        v = v.replace("\"", "").replace("'", "").replace("<", "").replace(">", "");
+        return v;
     }
 
     public boolean isConfigured() {
