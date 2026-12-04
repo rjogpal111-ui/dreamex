@@ -42,7 +42,7 @@ class CloudinaryServiceTest {
     @Test
     void buildsMediaLinks() {
         assertThat(service.videoUrl("dreamex/videos/u5/abc"))
-                .isEqualTo("https://res.cloudinary.com/dreamex-test/video/upload/q_auto/dreamex/videos/u5/abc.mp4");
+                .isEqualTo("https://res.cloudinary.com/dreamex-test/video/upload/dreamex/videos/u5/abc.mp4");
         assertThat(service.thumbnailUrl("dreamex/videos/u5/abc")).endsWith("/dreamex/videos/u5/abc.jpg");
         assertThat(service.avatarUrl("dreamex/avatars/u5/abc")).contains("/image/upload/").contains("g_face");
     }
