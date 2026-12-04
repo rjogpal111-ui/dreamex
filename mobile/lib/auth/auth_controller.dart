@@ -1,0 +1,89 @@
+import 'package:flutter/foundation.dart';
+
+import '../api/api_client.dart';
+import '../models/user.dart';
+import 'key_value_store.dart';
+
+enum AuthStatus { loading, signedOut, signedIn }
+
+/// Remembers who is logged in and tells the screens when that changes.
+class AuthController extends ChangeNotifier {
+  AuthController({required this.store, required this.api});
+
+  static const _tokenKey = 'auth_token';
+  static const _serverKey = 'server_url';
+
+  final KeyValueStore store;
+  final ApiClient api;
+
+  AuthStatus status = AuthStatus.loading;
+  User? user;
+  String? _token;
+
+  String? get token => _token;
+  String get serverUrl => api.baseUrl;
+
+  /// Runs at app start: restores the saved server address and login.
+  Future<void> start() async {
+    final savedServer = await store.read(_serverKey);
+    if (savedServer != null && savedServer.isNotEmpty) api.baseUrl = savedServer;
+
+    final savedToken = await store.read(_tokenKey);
+    if (savedToken == null) {
+      _setStatus(AuthStatus.signedOut);
+      return;
+    }
+    try {
+      user = await api.me(savedToken);
+      _token = savedToken;
+      _setStatus(AuthStatus.signedIn);
+    } on ApiException catch (e) {
+      if (e.statusCode == 401) await store.write(_tokenKey, null);
+      user = null;
+      _setStatus(AuthStatus.signedOut);
+    }
+  }
+
+  Future<void> login(String email, String password) async {
+    await _signIn(await api.login(email: email.trim(), password: password));
+  }
+
+  Future<void> register({
+    required String email,
+    required String username,
+    required String password,
+    String? displayName,
+  }) async {
+    await _signIn(await api.register(
+      email: email.trim(),
+      username: username.trim(),
+      password: password,
+      displayName: displayName?.trim(),
+    ));
+  }
+
+  Future<void> logout() async {
+    await store.write(_tokenKey, null);
+    _token = null;
+    user = null;
+    _setStatus(AuthStatus.signedOut);
+  }
+
+  Future<void> setServerUrl(String url) async {
+    api.baseUrl = url.trim();
+    await store.write(_serverKey, api.baseUrl);
+    notifyListeners();
+  }
+
+  Future<void> _signIn(AuthResult result) async {
+    await store.write(_tokenKey, result.token);
+    _token = result.token;
+    user = result.user;
+    _setStatus(AuthStatus.signedIn);
+  }
+
+  void _setStatus(AuthStatus value) {
+    status = value;
+    notifyListeners();
+  }
+}
