@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
+import '../auth/auth_controller.dart';
 import '../models/video.dart';
 import 'profile_header.dart';
+import 'video_actions.dart';
 
 /// One full-screen video: plays while [active], loops, tap to pause.
 class VideoPage extends StatefulWidget {
@@ -10,9 +12,13 @@ class VideoPage extends StatefulWidget {
     super.key,
     required this.video,
     required this.active,
+    this.controller,
     this.onAuthorTap,
     this.trailing,
   });
+
+  /// When set, shows the like and comment buttons.
+  final AuthController? controller;
 
   final Video video;
   final bool active;
@@ -152,8 +158,18 @@ class _VideoPageState extends State<VideoPage> {
               ),
             ),
           ),
-          if (widget.trailing != null)
-            Positioned(right: 8, bottom: 32, child: widget.trailing!),
+          Positioned(
+            right: 4,
+            bottom: 32,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              if (widget.controller != null)
+                VideoActions(controller: widget.controller!, video: video),
+              if (widget.trailing != null) ...[
+                const SizedBox(height: 8),
+                widget.trailing!,
+              ],
+            ]),
+          ),
           if (_ready)
             Positioned(
               left: 0,

@@ -10,6 +10,9 @@ class Video {
     this.durationSeconds,
     this.width,
     this.height,
+    this.likeCount = 0,
+    this.commentCount = 0,
+    this.likedByMe = false,
   });
 
   final int id;
@@ -20,6 +23,9 @@ class Video {
   final double? durationSeconds;
   final int? width;
   final int? height;
+  final int likeCount;
+  final int commentCount;
+  final bool likedByMe;
 
   factory Video.fromJson(Map<String, dynamic> json) => Video(
         id: (json['id'] as num).toInt(),
@@ -30,5 +36,8 @@ class Video {
         durationSeconds: (json['durationSeconds'] as num?)?.toDouble(),
         width: (json['width'] as num?)?.toInt(),
         height: (json['height'] as num?)?.toInt(),
+        likeCount: (json['likeCount'] as num?)?.toInt() ?? 0,
+        commentCount: (json['commentCount'] as num?)?.toInt() ?? 0,
+        likedByMe: json['likedByMe'] as bool? ?? false,
       );
 }

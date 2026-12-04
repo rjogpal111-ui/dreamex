@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../auth/auth_controller.dart';
 import '../media/profile_photo.dart';
 import '../widgets/profile_header.dart';
+import '../widgets/profile_stats.dart';
 import '../widgets/video_feed.dart';
 import '../widgets/video_grid.dart';
 import 'edit_profile_screen.dart';
@@ -21,6 +22,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _tab = 0;
+  bool _followingFeed = false;
 
   static const _titles = ['Dreamex', 'Search', 'Profile'];
 
@@ -29,7 +31,17 @@ class _HomeScreenState extends State<HomeScreen> {
     final controller = widget.controller;
     return Scaffold(
       appBar: AppBar(
-        title: Text(_titles[_tab]),
+        title: _tab == 0
+            ? SegmentedButton<bool>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(value: false, label: Text('For you')),
+                  ButtonSegment(value: true, label: Text('Following')),
+                ],
+                selected: {_followingFeed},
+                onSelectionChanged: (v) => setState(() => _followingFeed = v.first),
+              )
+            : Text(_titles[_tab]),
         actions: [
           IconButton(
             tooltip: 'Log out',
@@ -44,6 +56,7 @@ class _HomeScreenState extends State<HomeScreen> {
           VideoFeed(
             controller: controller,
             active: _tab == 0,
+            following: _followingFeed,
             version: controller.videosVersion,
           ),
           SearchTab(controller: controller),
@@ -91,7 +104,13 @@ class _MyProfileTab extends StatelessWidget {
           Text(user.email!,
               textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
         ],
-        const SizedBox(height: 24),
+        const SizedBox(height: 20),
+        ProfileStats(
+          controller: controller,
+          username: user.username,
+          version: controller.videosVersion,
+        ),
+        const SizedBox(height: 20),
         FilledButton.tonalIcon(
           icon: const Icon(Icons.edit),
           label: const Text('Edit profile'),

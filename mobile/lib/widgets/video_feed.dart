@@ -12,8 +12,12 @@ class VideoFeed extends StatefulWidget {
     super.key,
     required this.controller,
     required this.active,
+    this.following = false,
     this.version = 0,
   });
+
+  /// True for videos from people you follow; false for everyone's.
+  final bool following;
 
   final AuthController controller;
 
@@ -46,7 +50,7 @@ class _VideoFeedState extends State<VideoFeed> with WidgetsBindingObserver {
   @override
   void didUpdateWidget(VideoFeed oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.version != widget.version) _refresh();
+    if (oldWidget.version != widget.version || oldWidget.following != widget.following) _refresh();
   }
 
   @override
@@ -74,7 +78,10 @@ class _VideoFeedState extends State<VideoFeed> with WidgetsBindingObserver {
     _loading = true;
     _error = null;
     try {
-      final page = await widget.controller.api.latestVideos(token, page: _nextPage);
+      final api = widget.controller.api;
+      final page = widget.following
+          ? await api.followingVideos(token, page: _nextPage)
+          : await api.latestVideos(token, page: _nextPage);
       if (!mounted) return;
       setState(() {
         _videos.addAll(page);
@@ -109,7 +116,11 @@ class _VideoFeedState extends State<VideoFeed> with WidgetsBindingObserver {
             else ...[
               const Icon(Icons.play_circle_outline, size: 64),
               const SizedBox(height: 16),
-              Text(_error ?? 'No videos yet.\nTap + to post the first one.',
+              Text(
+                  _error ??
+                      (widget.following
+                          ? 'No videos from people you follow yet.\nFind people in Search and tap Follow.'
+                          : 'No videos yet.\nTap + to post the first one.'),
                   textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
               if (_error != null)
                 TextButton(onPressed: _refresh, child: const Text('Try again')),
@@ -133,6 +144,7 @@ class _VideoFeedState extends State<VideoFeed> with WidgetsBindingObserver {
             key: ValueKey(video.id),
             video: video,
             active: widget.active && _appVisible && index == _current,
+            controller: widget.controller,
             onAuthorTap: () => _openProfile(video),
           );
         },

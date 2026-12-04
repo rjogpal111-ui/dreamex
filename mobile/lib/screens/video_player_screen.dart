@@ -90,6 +90,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
             key: ValueKey(video.id),
             video: video,
             active: index == _current,
+            controller: widget.controller,
             trailing: video.author.id == myId
                 ? PopupMenuButton<String>(
                     icon: const Icon(Icons.more_vert, color: Colors.white),

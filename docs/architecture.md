@@ -117,4 +117,14 @@ dreamex/
 - Profile thumbnails open a full-screen player. Authors can delete their own videos.
 - `DELETE /api/videos/{id}` (author only, 403 otherwise) also removes the file from Cloudinary.
 
-**Next: Phase 8 — Likes, comments and following.**
+**Phase 8 — Likes, comments and following: done.**
+
+- Flyway V5: `video_likes`, `comments`, `follows` (deleting a video or user removes its likes, comments and follows).
+- `PUT/DELETE /api/videos/{id}/like`; `GET/POST /api/videos/{id}/comments`; `DELETE /api/comments/{id}`
+  (comment writer or video owner); `PUT/DELETE /api/users/{username}/follow`; `GET /api/videos/following`.
+- Videos carry `likeCount`, `commentCount`, `likedByMe` (counted with grouped queries, not one per video).
+- `GET /api/users/{username}` now includes follower, following and video counts, `followedByMe` and `me`.
+- App: heart and comment buttons on videos, comments sheet, Follow button and counts on profiles,
+  For you / Following switch on Home.
+
+**Next: Phase 9 — Notifications and messaging.**

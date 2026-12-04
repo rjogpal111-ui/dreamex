@@ -40,19 +40,27 @@ public class VideoController {
 
     /** Newest videos from everyone, 20 per page. */
     @GetMapping("/api/videos")
-    public List<VideoResponse> latest(@RequestParam(defaultValue = "0") int page) {
-        return videoService.latest(page);
+    public List<VideoResponse> latest(@AuthenticationPrincipal Long userId,
+                                      @RequestParam(defaultValue = "0") int page) {
+        return videoService.latest(userId, page);
+    }
+
+    /** Newest videos from people you follow, 20 per page. */
+    @GetMapping("/api/videos/following")
+    public List<VideoResponse> following(@AuthenticationPrincipal Long userId,
+                                         @RequestParam(defaultValue = "0") int page) {
+        return videoService.following(userId, page);
     }
 
     @GetMapping("/api/videos/{id}")
-    public VideoResponse get(@PathVariable Long id) {
-        return videoService.get(id);
+    public VideoResponse get(@AuthenticationPrincipal Long userId, @PathVariable Long id) {
+        return videoService.get(userId, id);
     }
 
     /** One person's videos, newest first, 20 per page. */
     @GetMapping("/api/users/{username}/videos")
-    public List<VideoResponse> byUser(@PathVariable String username,
+    public List<VideoResponse> byUser(@AuthenticationPrincipal Long userId, @PathVariable String username,
                                       @RequestParam(defaultValue = "0") int page) {
-        return videoService.byUser(username, page);
+        return videoService.byUser(userId, username, page);
     }
 }
