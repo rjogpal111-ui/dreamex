@@ -44,10 +44,10 @@ void main() {
     expect(find.text('Enter your email and password'), findsOneWidget);
   });
 
-  testWidgets('home tab greets the signed-in user', (tester) async {
+  testWidgets('home tab shows the feed, empty at first', (tester) async {
     await tester.pumpWidget(DreamexApp(controller: signedInController()));
 
-    expect(find.text('Welcome, Raj'), findsOneWidget);
+    expect(find.textContaining('Tap + to post the first one'), findsOneWidget);
     expect(find.byIcon(Icons.logout), findsOneWidget);
     expect(find.byTooltip('Upload video'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);

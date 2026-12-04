@@ -1,0 +1,142 @@
+import 'package:flutter/material.dart';
+
+import '../api/api_client.dart';
+import '../auth/auth_controller.dart';
+import '../models/video.dart';
+import '../screens/user_profile_screen.dart';
+import 'video_page.dart';
+
+/// Swipe-up feed of everyone's newest videos.
+class VideoFeed extends StatefulWidget {
+  const VideoFeed({
+    super.key,
+    required this.controller,
+    required this.active,
+    this.version = 0,
+  });
+
+  final AuthController controller;
+
+  /// False while another tab is showing, so nothing plays in the background.
+  final bool active;
+
+  /// Change this number to reload from the top.
+  final int version;
+
+  @override
+  State<VideoFeed> createState() => _VideoFeedState();
+}
+
+class _VideoFeedState extends State<VideoFeed> with WidgetsBindingObserver {
+  final List<Video> _videos = [];
+  int _current = 0;
+  int _nextPage = 0;
+  bool _loading = false;
+  bool _reachedEnd = false;
+  bool _appVisible = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _loadMore();
+  }
+
+  @override
+  void didUpdateWidget(VideoFeed oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.version != widget.version) _refresh();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    setState(() => _appVisible = state == AppLifecycleState.resumed);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    _videos.clear();
+    _nextPage = 0;
+    _current = 0;
+    _reachedEnd = false;
+    await _loadMore();
+  }
+
+  Future<void> _loadMore() async {
+    final token = widget.controller.token;
+    if (token == null || _loading || _reachedEnd) return;
+    _loading = true;
+    _error = null;
+    try {
+      final page = await widget.controller.api.latestVideos(token, page: _nextPage);
+      if (!mounted) return;
+      setState(() {
+        _videos.addAll(page);
+        _nextPage++;
+        if (page.length < 20) _reachedEnd = true;
+      });
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      _loading = false;
+      if (mounted) setState(() {});
+    }
+  }
+
+  void _openProfile(Video video) {
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => UserProfileScreen(controller: widget.controller, username: video.author.username),
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_videos.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: _refresh,
+        child: ListView(
+          padding: const EdgeInsets.all(32),
+          children: [
+            const SizedBox(height: 120),
+            if (_loading)
+              const Center(child: CircularProgressIndicator())
+            else ...[
+              const Icon(Icons.play_circle_outline, size: 64),
+              const SizedBox(height: 16),
+              Text(_error ?? 'No videos yet.\nTap + to post the first one.',
+                  textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
+              if (_error != null)
+                TextButton(onPressed: _refresh, child: const Text('Try again')),
+            ],
+          ],
+        ),
+      );
+    }
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      child: PageView.builder(
+        scrollDirection: Axis.vertical,
+        itemCount: _videos.length,
+        onPageChanged: (index) {
+          setState(() => _current = index);
+          if (index >= _videos.length - 3) _loadMore();
+        },
+        itemBuilder: (context, index) {
+          final video = _videos[index];
+          return VideoPage(
+            key: ValueKey(video.id),
+            video: video,
+            active: widget.active && _appVisible && index == _current,
+            onAuthorTap: () => _openProfile(video),
+          );
+        },
+      ),
+    );
+  }
+}

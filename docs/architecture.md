@@ -110,4 +110,11 @@ dreamex/
 - `videos` table (Flyway V4). `GET /api/videos` (newest), `GET /api/videos/{id}`, `GET /api/users/{username}/videos`.
 - App: + button to post a video with caption and progress bar, tap profile photo to change it, video thumbnail grids.
 
-**Next: Phase 7 — Video feed and playback.**
+**Phase 7 — Video feed and playback: done.**
+
+- App Home tab: full-screen vertical swipe feed of the newest videos (autoplay, loop, tap to pause, pull to refresh,
+  loads more near the end, pauses on other tabs or when the app is in the background).
+- Profile thumbnails open a full-screen player. Authors can delete their own videos.
+- `DELETE /api/videos/{id}` (author only, 403 otherwise) also removes the file from Cloudinary.
+
+**Next: Phase 8 — Likes, comments and following.**

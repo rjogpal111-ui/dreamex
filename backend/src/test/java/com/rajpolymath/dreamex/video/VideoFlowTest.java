@@ -129,6 +129,27 @@ class VideoFlowTest {
     }
 
     @Test
+    void onlyTheAuthorCanDeleteAVideo() throws Exception {
+        Account owner = register();
+        Account other = register();
+        String publicId = ticket(owner, "video").get("publicId").asText();
+        String created = mockMvc.perform(post("/api/videos").header("Authorization", owner.bearer())
+                        .contentType(MediaType.APPLICATION_JSON).content(createJson(publicId)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        long id = objectMapper.readTree(created).get("id").asLong();
+
+        mockMvc.perform(delete("/api/videos/" + id).header("Authorization", other.bearer()))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(delete("/api/videos/" + id).header("Authorization", owner.bearer()))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/videos/" + id).header("Authorization", owner.bearer()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void unknownVideoOrUserIs404() throws Exception {
         Account raj = register();
         mockMvc.perform(get("/api/videos/999999999").header("Authorization", raj.bearer()))

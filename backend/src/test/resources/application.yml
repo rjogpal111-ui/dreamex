@@ -10,6 +10,7 @@ spring:
 dreamex:
   cloudinary:
     url: cloudinary://123456789:test-secret@dreamex-test
+    delete-remote: false
   jwt:
     secret: dGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQ=
     expiration-minutes: 60

@@ -2,6 +2,7 @@ package com.rajpolymath.dreamex.video;
 
 import com.rajpolymath.dreamex.common.error.BadRequestException;
 import com.rajpolymath.dreamex.common.error.ConflictException;
+import com.rajpolymath.dreamex.common.error.ForbiddenException;
 import com.rajpolymath.dreamex.common.error.ResourceNotFoundException;
 import com.rajpolymath.dreamex.media.CloudinaryService;
 import com.rajpolymath.dreamex.media.MediaKind;
@@ -53,6 +54,20 @@ public class VideoService {
         return videoRepository.findWithAuthorById(id)
                 .map(this::toResponse)
                 .orElseThrow(() -> new ResourceNotFoundException("Video not found"));
+    }
+
+    /** Only the person who posted a video can delete it. */
+    @Transactional
+    public void delete(Long userId, Long videoId) {
+        Video video = videoRepository.findWithAuthorById(videoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Video not found"));
+        if (!video.getAuthor().getId().equals(userId)) {
+            throw new ForbiddenException("You can only delete your own videos");
+        }
+        String publicId = video.getPublicId();
+        videoRepository.delete(video);
+        videoRepository.flush();
+        cloudinary.delete(publicId, MediaKind.VIDEO);
     }
 
     /** Newest videos from everyone. */
