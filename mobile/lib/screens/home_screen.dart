@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../auth/auth_controller.dart';
 import '../media/profile_photo.dart';
 import '../widgets/profile_header.dart';
+import '../widgets/video_feed.dart';
 import '../widgets/video_grid.dart';
 import 'edit_profile_screen.dart';
 import 'search_tab.dart';
@@ -40,7 +41,11 @@ class _HomeScreenState extends State<HomeScreen> {
       body: IndexedStack(
         index: _tab,
         children: [
-          _FeedTab(controller: controller),
+          VideoFeed(
+            controller: controller,
+            active: _tab == 0,
+            version: controller.videosVersion,
+          ),
           SearchTab(controller: controller),
           _MyProfileTab(controller: controller),
         ],
@@ -61,32 +66,6 @@ class _HomeScreenState extends State<HomeScreen> {
           NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profile'),
         ],
       ),
-    );
-  }
-}
-
-class _FeedTab extends StatelessWidget {
-  const _FeedTab({required this.controller});
-
-  final AuthController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final name = controller.user?.name ?? '';
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        Text('Welcome, $name',
-            textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall),
-        const SizedBox(height: 24),
-        const Card(
-          child: ListTile(
-            leading: Icon(Icons.play_circle_outline),
-            title: Text('Videos are coming soon'),
-            subtitle: Text('Your feed will appear here.'),
-          ),
-        ),
-      ],
     );
   }
 }

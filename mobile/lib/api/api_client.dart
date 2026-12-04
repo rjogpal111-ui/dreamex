@@ -98,6 +98,17 @@ class ApiClient {
     return Video.fromJson(json);
   }
 
+  /// Newest videos from everyone, 20 per page.
+  Future<List<Video>> latestVideos(String token, {int page = 0}) async {
+    final body = await _request('GET', '/api/videos?page=$page', token: token);
+    if (body is! List) return const [];
+    return body.whereType<Map<String, dynamic>>().map(Video.fromJson).toList(growable: false);
+  }
+
+  Future<void> deleteVideo(String token, int videoId) async {
+    await _request('DELETE', '/api/videos/$videoId', token: token);
+  }
+
   Future<List<Video>> userVideos(String token, String username, {int page = 0}) async {
     final body = await _request(
         'GET', '/api/users/${Uri.encodeComponent(username)}/videos?page=$page',

@@ -5,7 +5,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
@@ -24,20 +33,30 @@ import java.util.stream.Collectors;
 @Service
 public class CloudinaryService {
 
+    private static final Logger log = LoggerFactory.getLogger(CloudinaryService.class);
+
     private static final Pattern URL = Pattern.compile("^cloudinary://([^:]+):([^@]+)@([^/?#]+)$");
 
     private final String apiKey;
     private final String apiSecret;
     private final String cloudName;
     private final Clock clock;
+    private final boolean deleteRemote;
+    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
     @Autowired
-    public CloudinaryService(@Value("${dreamex.cloudinary.url:}") String cloudinaryUrl) {
-        this(cloudinaryUrl, Clock.systemUTC());
+    public CloudinaryService(@Value("${dreamex.cloudinary.url:}") String cloudinaryUrl,
+                             @Value("${dreamex.cloudinary.delete-remote:true}") boolean deleteRemote) {
+        this(cloudinaryUrl, Clock.systemUTC(), deleteRemote);
     }
 
     CloudinaryService(String cloudinaryUrl, Clock clock) {
+        this(cloudinaryUrl, clock, false);
+    }
+
+    CloudinaryService(String cloudinaryUrl, Clock clock, boolean deleteRemote) {
         this.clock = clock;
+        this.deleteRemote = deleteRemote;
         Matcher m = URL.matcher(cloudinaryUrl == null ? "" : cloudinaryUrl.trim());
         if (m.matches()) {
             this.apiKey = m.group(1);
@@ -72,6 +91,39 @@ public class CloudinaryService {
         return publicId != null && publicId.startsWith(folder)
                 && publicId.length() > folder.length()
                 && publicId.substring(folder.length()).matches("[a-f0-9]{32}");
+    }
+
+    /** Removes a file from Cloudinary. Best effort: a failure is logged, never thrown. */
+    public void delete(String publicId, MediaKind kind) {
+        if (!isConfigured() || !deleteRemote) return;
+        Map<String, String> params = new TreeMap<>();
+        params.put("public_id", publicId);
+        params.put("timestamp", String.valueOf(clock.instant().getEpochSecond()));
+        params.put("invalidate", "true");
+        String form = "public_id=" + enc(publicId)
+                + "&timestamp=" + params.get("timestamp")
+                + "&invalidate=true"
+                + "&api_key=" + enc(apiKey)
+                + "&signature=" + sign(params);
+        HttpRequest request = HttpRequest.newBuilder(URI.create(
+                        "https://api.cloudinary.com/v1_1/" + cloudName + "/" + kind.resourceType() + "/destroy"))
+                .timeout(Duration.ofSeconds(15))
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .POST(HttpRequest.BodyPublishers.ofString(form))
+                .build();
+        try {
+            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() >= 300) {
+                log.warn("Cloudinary delete of {} failed: {} {}", publicId, response.statusCode(), response.body());
+            }
+        } catch (Exception e) {
+            if (e instanceof InterruptedException) Thread.currentThread().interrupt();
+            log.warn("Cloudinary delete of {} failed", publicId, e);
+        }
+    }
+
+    private static String enc(String value) {
+        return URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 
     public String videoUrl(String publicId) {

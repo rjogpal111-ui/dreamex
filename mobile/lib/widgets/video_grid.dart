@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api/api_client.dart';
 import '../auth/auth_controller.dart';
 import '../models/video.dart';
+import '../screens/video_player_screen.dart';
 
 /// Three-across grid of one person's video thumbnails.
 class VideoGrid extends StatefulWidget {
@@ -101,9 +102,13 @@ class _VideoGridState extends State<VideoGrid> {
       itemBuilder: (context, index) {
         final video = videos[index];
         return GestureDetector(
-          onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Playing videos arrives in the next update')),
-          ),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => VideoPlayerScreen(
+              controller: widget.controller,
+              videos: videos,
+              initialIndex: index,
+            ),
+          )),
           child: Image.network(
             video.thumbnailUrl,
             fit: BoxFit.cover,
