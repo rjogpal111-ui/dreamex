@@ -12,3 +12,12 @@ if ! grep -q 'android.permission.INTERNET' "$manifest"; then
   sed -i '0,/<application/s//<uses-permission android:name="android.permission.INTERNET"\/>\n    <application android:usesCleartextTraffic="true"/' "$manifest"
 fi
 sed -i 's/android:label="dreamex"/android:label="Dreamex"/' "$manifest"
+
+# Android's release lint check crashes on some plugin sources; it is not needed to build the APK.
+if [ -f android/app/build.gradle.kts ]; then
+  grep -q 'checkReleaseBuilds' android/app/build.gradle.kts || \
+    printf '\nandroid {\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }\n}\n' >> android/app/build.gradle.kts
+elif [ -f android/app/build.gradle ]; then
+  grep -q 'checkReleaseBuilds' android/app/build.gradle || \
+    printf '\nandroid {\n    lint {\n        checkReleaseBuilds false\n        abortOnError false\n    }\n}\n' >> android/app/build.gradle
+fi

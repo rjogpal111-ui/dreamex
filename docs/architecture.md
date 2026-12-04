@@ -101,4 +101,13 @@ dreamex/
 - App: Home, Search and Profile tabs, edit-profile screen, other people's profiles.
 - Photo uploads come with Phase 6 (file storage).
 
-**Next: Phase 6 — Video upload and storage.**
+**Phase 6 — Video upload and storage: done.**
+
+- Storage: Cloudinary (free plan). Set `CLOUDINARY_URL` (cloudinary://KEY:SECRET@CLOUD) on the server.
+- `POST /api/uploads/ticket?type=video|avatar` returns a signed, one-time upload ticket for one file name in the user's own folder.
+- The app uploads straight to Cloudinary, then calls `POST /api/videos` (or `PUT /api/users/me/avatar`). The server checks
+  the file name belongs to that user's ticket.
+- `videos` table (Flyway V4). `GET /api/videos` (newest), `GET /api/videos/{id}`, `GET /api/users/{username}/videos`.
+- App: + button to post a video with caption and progress bar, tap profile photo to change it, video thumbnail grids.
+
+**Next: Phase 7 — Video feed and playback.**

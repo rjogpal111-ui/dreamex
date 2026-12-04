@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../auth/auth_controller.dart';
+import '../media/profile_photo.dart';
 import '../widgets/profile_header.dart';
+import '../widgets/video_grid.dart';
 import 'edit_profile_screen.dart';
 import 'search_tab.dart';
+import 'upload_screen.dart';
 
 /// The signed-in app: Home, Search and Profile tabs along the bottom.
 class HomeScreen extends StatefulWidget {
@@ -41,6 +44,13 @@ class _HomeScreenState extends State<HomeScreen> {
           SearchTab(controller: controller),
           _MyProfileTab(controller: controller),
         ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        tooltip: 'Upload video',
+        onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => UploadScreen(controller: controller),
+        )),
+        child: const Icon(Icons.add),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
@@ -93,7 +103,10 @@ class _MyProfileTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        ProfileHeader(user: user),
+        ProfileHeader(
+          user: user,
+          onAvatarTap: () => changeProfilePhoto(context, controller),
+        ),
         if (user.email != null) ...[
           const SizedBox(height: 8),
           Text(user.email!,
@@ -107,6 +120,13 @@ class _MyProfileTab extends StatelessWidget {
             builder: (_) => EditProfileScreen(controller: controller),
           )),
         ),
+        const SizedBox(height: 24),
+        VideoGrid(
+          controller: controller,
+          username: user.username,
+          version: controller.videosVersion,
+        ),
+        const SizedBox(height: 80),
       ],
     );
   }

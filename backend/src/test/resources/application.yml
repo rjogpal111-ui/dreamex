@@ -8,6 +8,8 @@ spring:
       ddl-auto: validate
 
 dreamex:
+  cloudinary:
+    url: cloudinary://123456789:test-secret@dreamex-test
   jwt:
     secret: dGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQ=
     expiration-minutes: 60

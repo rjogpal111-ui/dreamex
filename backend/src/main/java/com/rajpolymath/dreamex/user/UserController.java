@@ -1,10 +1,13 @@
 package com.rajpolymath.dreamex.user;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -33,6 +36,21 @@ public class UserController {
     public UserResponse updateMe(@AuthenticationPrincipal Long userId,
                                  @Valid @RequestBody UpdateProfileRequest request) {
         return profileService.updateMe(userId, request);
+    }
+
+    public record AvatarRequest(@NotBlank String publicId) {
+    }
+
+    /** Set your profile photo after uploading it with an avatar upload ticket. */
+    @PutMapping("/me/avatar")
+    public UserResponse setAvatar(@AuthenticationPrincipal Long userId,
+                                  @Valid @RequestBody AvatarRequest request) {
+        return profileService.setAvatar(userId, request.publicId());
+    }
+
+    @DeleteMapping("/me/avatar")
+    public UserResponse removeAvatar(@AuthenticationPrincipal Long userId) {
+        return profileService.removeAvatar(userId);
     }
 
     /** Find people by the start of their username or display name (up to 20). */
