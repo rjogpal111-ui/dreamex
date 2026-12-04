@@ -8,6 +8,9 @@ spring:
       ddl-auto: validate
 
 dreamex:
+  rate-limit:
+    logins-per-5-minutes: 100000
+    registrations-per-hour: 100000
   cloudinary:
     url: cloudinary://123456789:test-secret@dreamex-test
     delete-remote: false

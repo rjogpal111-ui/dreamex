@@ -36,8 +36,9 @@ public class EngagementController {
 
     /** Newest comments first, 30 per page. */
     @GetMapping("/api/videos/{id}/comments")
-    public List<CommentResponse> comments(@PathVariable Long id, @RequestParam(defaultValue = "0") int page) {
-        return engagement.comments(id, page);
+    public List<CommentResponse> comments(@AuthenticationPrincipal Long userId, @PathVariable Long id,
+                                          @RequestParam(defaultValue = "0") int page) {
+        return engagement.comments(userId, id, page);
     }
 
     @PostMapping("/api/videos/{id}/comments")

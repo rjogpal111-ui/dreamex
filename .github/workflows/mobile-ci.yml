@@ -30,6 +30,8 @@ jobs:
       - name: Prepare Android project
         run: bash tool/prepare_android.sh
       - run: flutter pub get
+      - name: App icon
+        run: dart run flutter_launcher_icons
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
       - name: Build APK

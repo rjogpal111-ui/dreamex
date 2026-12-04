@@ -193,6 +193,29 @@ class ApiClient {
     return ChatMessage.fromJson(json);
   }
 
+  Future<void> changePassword(String token, String currentPassword, String newPassword) async {
+    await _request('POST', '/api/users/me/password',
+        token: token, body: {'currentPassword': currentPassword, 'newPassword': newPassword});
+  }
+
+  /// Deletes the account and everything in it.
+  Future<void> deleteAccount(String token, String password) async {
+    await _request('POST', '/api/users/me/delete', token: token, body: {'password': password});
+  }
+
+  Future<void> setBlocked(String token, String username, bool blocked) async {
+    await _request(blocked ? 'PUT' : 'DELETE', '/api/users/${Uri.encodeComponent(username)}/block',
+        token: token);
+  }
+
+  Future<void> report(String token, {int? videoId, String? username, required String reason}) async {
+    await _request('POST', '/api/reports', token: token, body: {
+      if (videoId != null) 'videoId': videoId,
+      if (username != null) 'username': username,
+      'reason': reason,
+    });
+  }
+
   Future<void> deleteVideo(String token, int videoId) async {
     await _request('DELETE', '/api/videos/$videoId', token: token);
   }

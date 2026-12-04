@@ -24,6 +24,13 @@ public interface VideoRepository extends JpaRepository<Video, Long> {
 
     long countByAuthorId(Long authorId);
 
+    List<Video> findByAuthorId(Long authorId);
+
+    /** Newest videos, leaving out people the viewer has blocked. */
+    @Query("select v from Video v join fetch v.author a where a.id not in "
+            + "(select b.blockedId from Block b where b.blockerId = :me) order by v.createdAt desc, v.id desc")
+    List<Video> latestFor(@Param("me") Long me, Pageable pageable);
+
     /** Newest videos from the people this user follows. */
     @Query("select v from Video v join fetch v.author a where a.id in "
             + "(select f.followeeId from Follow f where f.followerId = :me) order by v.createdAt desc, v.id desc")

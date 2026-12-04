@@ -4,6 +4,7 @@ import com.rajpolymath.dreamex.common.error.BadRequestException;
 import com.rajpolymath.dreamex.common.error.ResourceNotFoundException;
 import com.rajpolymath.dreamex.media.CloudinaryService;
 import com.rajpolymath.dreamex.media.MediaKind;
+import com.rajpolymath.dreamex.safety.BlockRepository;
 import com.rajpolymath.dreamex.social.FollowRepository;
 import com.rajpolymath.dreamex.video.VideoRepository;
 import org.springframework.stereotype.Service;
@@ -21,9 +22,12 @@ public class ProfileService {
     private final CloudinaryService cloudinary;
     private final FollowRepository followRepository;
     private final VideoRepository videoRepository;
+    private final BlockRepository blocks;
 
     public ProfileService(UserRepository userRepository, CloudinaryService cloudinary,
-                          FollowRepository followRepository, VideoRepository videoRepository) {
+                          FollowRepository followRepository, VideoRepository videoRepository,
+                          BlockRepository blocks) {
+        this.blocks = blocks;
         this.userRepository = userRepository;
         this.cloudinary = cloudinary;
         this.followRepository = followRepository;
@@ -83,7 +87,8 @@ public class ProfileService {
                 followRepository.countByFollowerId(id),
                 videoRepository.countByAuthorId(id),
                 !me && viewerId != null && followRepository.existsByFollowerIdAndFolloweeId(viewerId, id),
-                me);
+                me,
+                !me && viewerId != null && blocks.existsByBlockerIdAndBlockedId(viewerId, id));
     }
 
     @Transactional(readOnly = true)

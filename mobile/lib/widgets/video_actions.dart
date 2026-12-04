@@ -4,6 +4,7 @@ import '../api/api_client.dart';
 import '../auth/auth_controller.dart';
 import '../models/video.dart';
 import 'comments_sheet.dart';
+import 'report_dialog.dart';
 
 /// Heart and comment buttons with counts, stacked on the right of a video.
 class VideoActions extends StatefulWidget {
@@ -90,6 +91,15 @@ class _VideoActionsState extends State<VideoActions> {
         tooltip: 'Comments',
         onTap: _openComments,
       ),
+      if (widget.video.author.id != widget.controller.user?.id) ...[
+        const SizedBox(height: 8),
+        IconButton(
+          tooltip: 'Report video',
+          icon: const Icon(Icons.flag_outlined, color: Colors.white, shadows: [Shadow(blurRadius: 6)]),
+          onPressed: () =>
+              showReportDialog(context, controller: widget.controller, videoId: widget.video.id),
+        ),
+      ],
     ]);
   }
 }

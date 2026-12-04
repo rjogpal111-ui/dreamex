@@ -111,6 +111,18 @@ void main() {
     expect(find.text('Messages'), findsOneWidget);
   });
 
+  testWidgets('settings has change password and delete account', (tester) async {
+    await tester.pumpWidget(DreamexApp(controller: signedInController()));
+
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Change password'), findsOneWidget);
+    expect(find.text('Delete account'), findsOneWidget);
+  });
+
   testWidgets('search tab starts with a hint', (tester) async {
     await tester.pumpWidget(DreamexApp(controller: signedInController()));
 
