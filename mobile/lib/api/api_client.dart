@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../models/comment.dart';
+import '../models/inbox.dart';
 import '../models/profile_details.dart';
 import '../models/upload_ticket.dart';
 import '../models/user.dart';
@@ -147,6 +148,49 @@ class ApiClient {
     final json = await _send(follow ? 'PUT' : 'DELETE',
         '/api/users/${Uri.encodeComponent(username)}/follow', token: token);
     return (json['followerCount'] as num?)?.toInt() ?? 0;
+  }
+
+  Future<Video> video(String token, int videoId) async {
+    final json = await _send('GET', '/api/videos/$videoId', token: token);
+    return Video.fromJson(json);
+  }
+
+  /// (unread notifications, unread messages)
+  Future<(int, int)> unreadCounts(String token) async {
+    final json = await _send('GET', '/api/inbox/unread', token: token);
+    return (
+      (json['notifications'] as num?)?.toInt() ?? 0,
+      (json['messages'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  Future<List<AppNotification>> notifications(String token, {int page = 0}) async {
+    final body = await _request('GET', '/api/notifications?page=$page', token: token);
+    if (body is! List) return const [];
+    return body.whereType<Map<String, dynamic>>().map(AppNotification.fromJson).toList(growable: false);
+  }
+
+  Future<void> markNotificationsRead(String token) async {
+    await _request('POST', '/api/notifications/read-all', token: token);
+  }
+
+  Future<List<Conversation>> conversations(String token) async {
+    final body = await _request('GET', '/api/messages', token: token);
+    if (body is! List) return const [];
+    return body.whereType<Map<String, dynamic>>().map(Conversation.fromJson).toList(growable: false);
+  }
+
+  /// Newest first.
+  Future<List<ChatMessage>> chat(String token, String username) async {
+    final body = await _request('GET', '/api/messages/${Uri.encodeComponent(username)}', token: token);
+    if (body is! List) return const [];
+    return body.whereType<Map<String, dynamic>>().map(ChatMessage.fromJson).toList(growable: false);
+  }
+
+  Future<ChatMessage> sendMessage(String token, String username, String text) async {
+    final json = await _send('POST', '/api/messages/${Uri.encodeComponent(username)}',
+        token: token, body: {'body': text});
+    return ChatMessage.fromJson(json);
   }
 
   Future<void> deleteVideo(String token, int videoId) async {

@@ -3,6 +3,7 @@ package com.rajpolymath.dreamex.social;
 import com.rajpolymath.dreamex.common.error.BadRequestException;
 import com.rajpolymath.dreamex.common.error.ForbiddenException;
 import com.rajpolymath.dreamex.common.error.ResourceNotFoundException;
+import com.rajpolymath.dreamex.inbox.NotificationService;
 import com.rajpolymath.dreamex.user.User;
 import com.rajpolymath.dreamex.user.UserRepository;
 import com.rajpolymath.dreamex.video.Video;
@@ -25,10 +26,12 @@ public class EngagementService {
     private final VideoLikeRepository likeRepository;
     private final CommentRepository commentRepository;
     private final FollowRepository followRepository;
+    private final NotificationService notifications;
 
     public EngagementService(VideoRepository videoRepository, UserRepository userRepository,
                              VideoLikeRepository likeRepository, CommentRepository commentRepository,
-                             FollowRepository followRepository) {
+                             FollowRepository followRepository, NotificationService notifications) {
+        this.notifications = notifications;
         this.videoRepository = videoRepository;
         this.userRepository = userRepository;
         this.likeRepository = likeRepository;
@@ -40,9 +43,10 @@ public class EngagementService {
 
     @Transactional
     public LikeStatus like(Long userId, Long videoId) {
-        requireVideo(videoId);
+        Video video = requireVideo(videoId);
         if (!likeRepository.existsByUserIdAndVideoId(userId, videoId)) {
             likeRepository.saveAndFlush(new VideoLike(userId, videoId));
+            notifications.liked(requireUserById(userId), video);
         }
         return new LikeStatus(true, likeRepository.countByVideoId(videoId));
     }
@@ -66,10 +70,10 @@ public class EngagementService {
 
     @Transactional
     public CommentResponse addComment(Long userId, Long videoId, String body) {
-        requireVideo(videoId);
-        User author = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        Video video = requireVideo(videoId);
+        User author = requireUserById(userId);
         Comment saved = commentRepository.saveAndFlush(new Comment(videoId, author, body.trim()));
+        notifications.commented(author, video, saved.getBody());
         return CommentResponse.from(saved);
     }
 
@@ -97,6 +101,7 @@ public class EngagementService {
         }
         if (!followRepository.existsByFollowerIdAndFolloweeId(userId, target.getId())) {
             followRepository.saveAndFlush(new Follow(userId, target.getId()));
+            notifications.followed(requireUserById(userId), target);
         }
         return new FollowStatus(true, followRepository.countByFolloweeId(target.getId()));
     }
@@ -111,6 +116,11 @@ public class EngagementService {
     private Video requireVideo(Long videoId) {
         return videoRepository.findWithAuthorById(videoId)
                 .orElseThrow(() -> new ResourceNotFoundException("Video not found"));
+    }
+
+    private User requireUserById(Long userId) {
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
     }
 
     private User requireUser(String username) {
