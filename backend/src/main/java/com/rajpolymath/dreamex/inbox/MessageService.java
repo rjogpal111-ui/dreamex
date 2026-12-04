@@ -2,6 +2,7 @@ package com.rajpolymath.dreamex.inbox;
 
 import com.rajpolymath.dreamex.common.error.BadRequestException;
 import com.rajpolymath.dreamex.common.error.ForbiddenException;
+import com.rajpolymath.dreamex.push.PushService;
 import com.rajpolymath.dreamex.safety.BlockRepository;
 import com.rajpolymath.dreamex.common.error.ResourceNotFoundException;
 import com.rajpolymath.dreamex.user.ProfileResponse;
@@ -32,11 +33,14 @@ public class MessageService {
     private final MessageRepository messages;
     private final UserRepository users;
     private final BlockRepository blocks;
+    private final PushService push;
 
-    public MessageService(MessageRepository messages, UserRepository users, BlockRepository blocks) {
+    public MessageService(MessageRepository messages, UserRepository users, BlockRepository blocks,
+                          PushService push) {
         this.messages = messages;
         this.users = users;
         this.blocks = blocks;
+        this.push = push;
     }
 
     @Transactional
@@ -49,6 +53,9 @@ public class MessageService {
             throw new ForbiddenException("You cannot message this person");
         }
         Message saved = messages.saveAndFlush(new Message(senderId, other.getId(), body.trim()));
+        String sender = users.findById(senderId).map(User::getUsername).orElse("someone");
+        String preview = saved.getBody().length() > 120 ? saved.getBody().substring(0, 117) + "..." : saved.getBody();
+        push.notifyUser(other.getId(), "@" + sender, preview, Map.of("type", "MESSAGE", "username", sender));
         return MessageResponse.of(saved, senderId);
     }
 

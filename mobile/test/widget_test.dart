@@ -31,6 +31,7 @@ void main() {
     expect(find.text('Dreamex'), findsOneWidget);
     expect(find.text('Log in'), findsOneWidget);
     expect(find.text('New here? Create an account'), findsOneWidget);
+    expect(find.text('Forgot password?'), findsOneWidget);
   });
 
   testWidgets('empty login form shows a hint', (tester) async {

@@ -149,4 +149,14 @@ dreamex/
 - App: Settings (change password, log out, delete account), Block/Report menu on profiles, Report button on videos,
   app icon.
 
-**Still to do:** phone push notifications (Firebase), forgot-password by email, Play Store release signing and listing.
+**Phone pop-up notifications and forgot password: done.**
+
+- Flyway V8: `device_tokens`, `password_resets`.
+- Push: the app registers its Firebase token (`PUT /api/devices`, removed on logout). Likes, comments, follows and
+  messages pop up on the other person's phone through Firebase Cloud Messaging (HTTP v1), sent in the background.
+  Needs `FIREBASE_SERVICE_ACCOUNT` on the server and `mobile/android-config/google-services.json` in the repo.
+- Forgot password: `POST /api/auth/forgot-password` emails a 6-digit code (15 minutes, 5 tries, stored hashed);
+  `POST /api/auth/reset-password` sets the new password. Email goes through Brevo's web API because Render's free plan
+  blocks SMTP. Needs `BREVO_API_KEY` and `MAIL_FROM` (a sender verified in Brevo).
+
+**Still to do:** Play Store release signing and listing.

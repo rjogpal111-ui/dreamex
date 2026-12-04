@@ -49,16 +49,19 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI();
         return !"POST".equals(request.getMethod())
-                || !(path.equals("/api/auth/login") || path.equals("/api/auth/register"));
+                || !(path.equals("/api/auth/login") || path.equals("/api/auth/register")
+                || path.equals("/api/auth/forgot-password") || path.equals("/api/auth/reset-password"));
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        boolean login = request.getRequestURI().endsWith("/login");
-        int limit = login ? loginLimit : registerLimit;
-        Duration window = login ? LOGIN_WINDOW : REGISTER_WINDOW;
-        String key = (login ? "login:" : "register:") + clientAddress(request);
+        String path = request.getRequestURI();
+        // Guessing (login, reset code) gets the login limit; creating things (accounts, emails) the stricter one.
+        boolean guessing = path.endsWith("/login") || path.endsWith("/reset-password");
+        int limit = guessing ? loginLimit : registerLimit;
+        Duration window = guessing ? LOGIN_WINDOW : REGISTER_WINDOW;
+        String key = path + ":" + clientAddress(request);
 
         if (!allow(key, limit, window)) {
             response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
