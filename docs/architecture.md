@@ -64,6 +64,16 @@ dreamex/
 
 ## 5. Current Development Status
 
-This document establishes the initial architecture.
+**Phase 1 — Project foundation and configuration: done.**
 
-The features listed above are planned. They are not yet implemented.
+- Spring Boot 3.4 backend on Java 21 (`backend/`).
+- Configuration in `backend/src/main/resources/application.yml`, driven by environment variables.
+- MySQL 8 wired through Spring Data JPA; schema managed by Flyway (`db/migration`).
+- `GET /api/health` and `GET /actuator/health` endpoints.
+- CORS for `/api/**`, origins set by `CORS_ALLOWED_ORIGINS`.
+- Tests run against in-memory H2 (MySQL mode), so no database is needed for `mvn test`.
+- `docker-compose.yml` runs MySQL and the backend together; settings come from `.env` (see `.env.example`).
+
+**Next: Phase 2 — Backend API development** (error handling, API conventions, then user registration and JWT authentication in Phase 4).
+
+The `mobile/` Flutter app has not been created yet.
