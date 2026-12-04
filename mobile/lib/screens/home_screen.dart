@@ -10,6 +10,7 @@ import '../widgets/video_feed.dart';
 import '../widgets/video_grid.dart';
 import 'edit_profile_screen.dart';
 import 'inbox_tab.dart';
+import 'settings_screen.dart';
 import 'search_tab.dart';
 import 'upload_screen.dart';
 
@@ -63,11 +64,20 @@ class _HomeScreenState extends State<HomeScreen> {
               )
             : Text(_titles[_tab]),
         actions: [
-          IconButton(
-            tooltip: 'Log out',
-            icon: const Icon(Icons.logout),
-            onPressed: controller.logout,
-          ),
+          if (_tab == 3)
+            IconButton(
+              tooltip: 'Settings',
+              icon: const Icon(Icons.settings),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => SettingsScreen(controller: controller),
+              )),
+            )
+          else
+            IconButton(
+              tooltip: 'Log out',
+              icon: const Icon(Icons.logout),
+              onPressed: controller.logout,
+            ),
         ],
       ),
       body: IndexedStack(

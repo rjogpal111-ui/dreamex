@@ -137,4 +137,16 @@ dreamex/
   Message button on profiles.
 - Phone push notifications (Firebase) are not set up yet.
 
-**Next: Phase 10 — Testing, security and deployment.**
+**Phase 10 — Safety, security and polish: done (part 1).**
+
+- Flyway V7: `blocks`, `reports`.
+- Block (`PUT/DELETE /api/users/{username}/block`): hides the person's videos from your feed and their comments,
+  removes follows both ways, and stops messages and follows both ways. Report a video or person (`POST /api/reports`).
+- `POST /api/users/me/password` (change password), `POST /api/users/me/delete` (delete account and all its data,
+  confirmed by password; also removes video files).
+- Login is limited to 10 tries per 5 minutes and sign-up to 5 per hour per network address (HTTP 429).
+- Spring's built-in test user is switched off.
+- App: Settings (change password, log out, delete account), Block/Report menu on profiles, Report button on videos,
+  app icon.
+
+**Still to do:** phone push notifications (Firebase), forgot-password by email, Play Store release signing and listing.

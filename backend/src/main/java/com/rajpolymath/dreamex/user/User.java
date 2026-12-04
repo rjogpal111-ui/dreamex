@@ -94,6 +94,10 @@ public class User {
         this.displayName = displayName;
     }
 
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
     public void setBio(String bio) {
         this.bio = bio;
     }

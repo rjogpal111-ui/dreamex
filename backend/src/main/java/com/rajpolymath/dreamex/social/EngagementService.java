@@ -4,6 +4,7 @@ import com.rajpolymath.dreamex.common.error.BadRequestException;
 import com.rajpolymath.dreamex.common.error.ForbiddenException;
 import com.rajpolymath.dreamex.common.error.ResourceNotFoundException;
 import com.rajpolymath.dreamex.inbox.NotificationService;
+import com.rajpolymath.dreamex.safety.BlockRepository;
 import com.rajpolymath.dreamex.user.User;
 import com.rajpolymath.dreamex.user.UserRepository;
 import com.rajpolymath.dreamex.video.Video;
@@ -27,11 +28,14 @@ public class EngagementService {
     private final CommentRepository commentRepository;
     private final FollowRepository followRepository;
     private final NotificationService notifications;
+    private final BlockRepository blocks;
 
     public EngagementService(VideoRepository videoRepository, UserRepository userRepository,
                              VideoLikeRepository likeRepository, CommentRepository commentRepository,
-                             FollowRepository followRepository, NotificationService notifications) {
+                             FollowRepository followRepository, NotificationService notifications,
+                             BlockRepository blocks) {
         this.notifications = notifications;
+        this.blocks = blocks;
         this.videoRepository = videoRepository;
         this.userRepository = userRepository;
         this.likeRepository = likeRepository;
@@ -61,11 +65,15 @@ public class EngagementService {
     // ---- comments ----
 
     @Transactional(readOnly = true)
-    public List<CommentResponse> comments(Long videoId, int page) {
+    public List<CommentResponse> comments(Long viewerId, Long videoId, int page) {
         requireVideo(videoId);
+        java.util.Set<Long> hidden = viewerId == null ? java.util.Set.of()
+                : new java.util.HashSet<>(blocks.blockedBy(viewerId));
         return commentRepository.findByVideoIdOrderByCreatedAtDescIdDesc(
                         videoId, PageRequest.of(Math.max(page, 0), COMMENT_PAGE_SIZE))
-                .stream().map(CommentResponse::from).toList();
+                .stream()
+                .filter(c -> !hidden.contains(c.getAuthor().getId()))
+                .map(CommentResponse::from).toList();
     }
 
     @Transactional
@@ -98,6 +106,9 @@ public class EngagementService {
         User target = requireUser(username);
         if (target.getId().equals(userId)) {
             throw new BadRequestException("You cannot follow yourself");
+        }
+        if (blocks.eitherBlocked(userId, target.getId())) {
+            throw new ForbiddenException("You cannot follow this person");
         }
         if (!followRepository.existsByFollowerIdAndFolloweeId(userId, target.getId())) {
             followRepository.saveAndFlush(new Follow(userId, target.getId()));

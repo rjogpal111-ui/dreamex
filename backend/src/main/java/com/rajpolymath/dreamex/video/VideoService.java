@@ -84,7 +84,10 @@ public class VideoService {
     /** Newest videos from everyone. */
     @Transactional(readOnly = true)
     public List<VideoResponse> latest(Long viewerId, int page) {
-        return toResponses(viewerId, videoRepository.findAllByOrderByCreatedAtDescIdDesc(pageOf(page)));
+        List<Video> videos = viewerId == null
+                ? videoRepository.findAllByOrderByCreatedAtDescIdDesc(pageOf(page))
+                : videoRepository.latestFor(viewerId, pageOf(page));
+        return toResponses(viewerId, videos);
     }
 
     /** Newest videos from the people the viewer follows. */
