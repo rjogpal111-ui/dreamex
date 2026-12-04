@@ -13,4 +13,4 @@ RUN useradd --system --uid 1001 dreamex
 COPY --from=build /app/target/*.jar app.jar
 USER dreamex
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-XX:+UseSerialGC", "-Xss512k", "-jar", "/app/app.jar"]

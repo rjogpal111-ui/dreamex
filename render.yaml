@@ -1,0 +1,24 @@
+# Render Blueprint: deploys the Dreamex backend as a free Docker web service.
+# Database is external (TiDB Cloud Starter, MySQL-compatible); fill DB_* when Render asks.
+services:
+  - type: web
+    name: dreamex-backend
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - backend/**
+    envVars:
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
