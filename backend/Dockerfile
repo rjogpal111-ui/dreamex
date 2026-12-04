@@ -13,4 +13,8 @@ RUN useradd --system --uid 1001 dreamex
 COPY --from=build /app/target/*.jar app.jar
 USER dreamex
 EXPOSE 8080
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-XX:+UseSerialGC", "-Xss512k", "-jar", "/app/app.jar"]
+# Tuned for Render's free plan (0.1 CPU, 512 MB): quick JIT only, capped memory areas, one GC thread.
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=60", "-XX:MaxMetaspaceSize=160m", "-XX:ReservedCodeCacheSize=48m", \
+            "-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:CICompilerCount=1", "-Xss256k", \
+            "-XX:+ExitOnOutOfMemoryError", "-Dspring.backgroundpreinitializer.ignore=true", \
+            "-jar", "/app/app.jar"]
