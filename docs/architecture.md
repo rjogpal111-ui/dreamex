@@ -74,6 +74,13 @@ dreamex/
 - Tests run against in-memory H2 (MySQL mode), so no database is needed for `mvn test`.
 - `docker-compose.yml` runs MySQL and the backend together; settings come from `.env` (see `.env.example`).
 
-**Next: Phase 2 — Backend API development** (error handling, API conventions, then user registration and JWT authentication in Phase 4).
+**Phase 2 — Backend API foundation: done.**
+
+- Every error returns one JSON shape (`ApiError`): `timestamp`, `status`, `error`, `message`, `path`, and `fieldErrors` for invalid input.
+- `ResourceNotFoundException` → 404, `ConflictException` → 409, invalid input → 400, wrong method → 405, anything unexpected → 500 with no internal details.
+- API guidebook (Swagger UI) at `/swagger-ui.html`, raw spec at `/v3/api-docs`.
+- GitHub Actions runs `mvn verify` on every pull request and on `main`.
+
+**Next: Phase 4 — User registration and authentication (JWT).** Phase 3 (Flutter app) starts once there are login APIs to call.
 
 The `mobile/` Flutter app has not been created yet.
