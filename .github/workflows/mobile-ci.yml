@@ -24,6 +24,9 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: Use the fixed test signing key
+        # The same key on every build lets a new APK install over the old one.
+        run: mkdir -p ~/.android && cp tool/debug.keystore ~/.android/debug.keystore
       - name: Prepare Android project
         run: bash tool/prepare_android.sh
       - run: flutter pub get
