@@ -8,5 +8,8 @@ spring:
       ddl-auto: validate
 
 dreamex:
+  jwt:
+    secret: dGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQ=
+    expiration-minutes: 60
   cors:
     allowed-origins: http://localhost:3000

@@ -81,6 +81,12 @@ dreamex/
 - API guidebook (Swagger UI) at `/swagger-ui.html`, raw spec at `/v3/api-docs`.
 - GitHub Actions runs `mvn verify` on every pull request and on `main`.
 
-**Next: Phase 4 — User registration and authentication (JWT).** Phase 3 (Flutter app) starts once there are login APIs to call.
+**Phase 4 — User registration and authentication: done.**
 
-The `mobile/` Flutter app has not been created yet.
+- `users` table (Flyway V2): unique email and username, BCrypt password hash.
+- `POST /api/auth/register` and `POST /api/auth/login` return a JWT access token plus the user.
+- `GET /api/users/me` returns the logged-in user; it needs `Authorization: Bearer <token>`.
+- Every API is locked by default except health, auth and the API docs. Missing or bad token → 401 JSON.
+- Token secret comes from `JWT_SECRET`; token lifetime from `JWT_EXPIRATION_MINUTES` (default 24 hours).
+
+**Next: Phase 3 — Flutter app** (sign-up, login and a home screen calling these APIs), then Phase 5 — profiles.
