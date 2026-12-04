@@ -12,6 +12,8 @@ docker compose up --build
 
 Check it is running: open http://localhost:8080/api/health
 
+See every API and try it in your browser: http://localhost:8080/swagger-ui.html
+
 ## Run the backend on its own
 
 Needs Java 21, Maven and a MySQL 8 database.
