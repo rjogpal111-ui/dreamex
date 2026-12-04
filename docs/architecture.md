@@ -89,4 +89,16 @@ dreamex/
 - Every API is locked by default except health, auth and the API docs. Missing or bad token → 401 JSON.
 - Token secret comes from `JWT_SECRET`; token lifetime from `JWT_EXPIRATION_MINUTES` (default 24 hours).
 
-**Next: Phase 3 — Flutter app** (sign-up, login and a home screen calling these APIs), then Phase 5 — profiles.
+**Phase 3 — Flutter app: started.** Login, sign-up and home screens in `mobile/`; GitHub Actions builds an APK.
+
+**Deployed:** backend on Render (free), database on TiDB Cloud Starter (see `docs/deploy.md`).
+
+**Phase 5 — Profiles: done.**
+
+- `users` gets `bio` and `avatar_url` (Flyway V3).
+- `PATCH /api/users/me` edits display name, bio and photo link; `GET /api/users/{username}` is the public profile (no email);
+  `GET /api/users/search?q=` finds up to 20 people by the start of their username or display name.
+- App: Home, Search and Profile tabs, edit-profile screen, other people's profiles.
+- Photo uploads come with Phase 6 (file storage).
+
+**Next: Phase 6 — Video upload and storage.**

@@ -11,9 +11,13 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.util.Locale;
+import java.util.Set;
 
 @Service
 public class AuthService {
+
+    /** Usernames that would clash with API addresses like /api/users/me. */
+    private static final Set<String> RESERVED_USERNAMES = Set.of("me", "search", "admin", "dreamex");
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -33,7 +37,7 @@ public class AuthService {
         if (userRepository.existsByEmail(email)) {
             throw new ConflictException("Email already registered");
         }
-        if (userRepository.existsByUsername(username)) {
+        if (RESERVED_USERNAMES.contains(username) || userRepository.existsByUsername(username)) {
             throw new ConflictException("Username already taken");
         }
 

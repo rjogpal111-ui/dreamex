@@ -62,6 +62,13 @@ class AuthController extends ChangeNotifier {
     ));
   }
 
+  Future<void> updateProfile({String? displayName, String? bio}) async {
+    final current = _token;
+    if (current == null) return;
+    user = await api.updateProfile(current, displayName: displayName, bio: bio);
+    notifyListeners();
+  }
+
   Future<void> logout() async {
     await store.write(_tokenKey, null);
     _token = null;
