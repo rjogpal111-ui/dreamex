@@ -82,7 +82,8 @@ class ApiClient {
           if (token != null) 'Authorization': 'Bearer $token',
         });
       if (body != null) request.body = jsonEncode(body);
-      final streamed = await _http.send(request).timeout(const Duration(seconds: 15));
+      // Long timeout: the free server can take about a minute to wake up.
+      final streamed = await _http.send(request).timeout(const Duration(seconds: 90));
       response = await http.Response.fromStream(streamed);
     } on Exception {
       throw ApiException(
