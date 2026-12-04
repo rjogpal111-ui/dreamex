@@ -139,7 +139,8 @@ public class CloudinaryService {
 
     public String videoUrl(String publicId) {
         requireConfigured();
-        return "https://res.cloudinary.com/" + cloudName + "/video/upload/q_auto/" + publicId + ".mp4";
+        // The original file, untouched: on-the-fly changes to big videos are refused on the free plan.
+        return "https://res.cloudinary.com/" + cloudName + "/video/upload/" + publicId + ".mp4";
     }
 
     /** First frame as a portrait picture, for grids. */
