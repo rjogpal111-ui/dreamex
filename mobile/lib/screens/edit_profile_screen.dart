@@ -103,7 +103,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   : const Text('Save'),
             ),
             const SizedBox(height: 16),
-            Text('Profile photos arrive with video uploads in the next update.',
+            Text('To change your photo, tap it on the Profile tab.',
                 textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
           ],
         ),

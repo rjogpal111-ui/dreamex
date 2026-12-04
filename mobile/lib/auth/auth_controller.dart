@@ -69,6 +69,20 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Goes up by one each time the user posts a video, so video lists know to reload.
+  int videosVersion = 0;
+
+  void videoPosted() {
+    videosVersion++;
+    notifyListeners();
+  }
+
+  /// Replaces the signed-in user, e.g. after a new profile photo.
+  void updateUser(User updated) {
+    user = updated;
+    notifyListeners();
+  }
+
   Future<void> logout() async {
     await store.write(_tokenKey, null);
     _token = null;

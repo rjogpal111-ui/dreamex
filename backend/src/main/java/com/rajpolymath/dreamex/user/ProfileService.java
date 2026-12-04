@@ -1,6 +1,9 @@
 package com.rajpolymath.dreamex.user;
 
+import com.rajpolymath.dreamex.common.error.BadRequestException;
 import com.rajpolymath.dreamex.common.error.ResourceNotFoundException;
+import com.rajpolymath.dreamex.media.CloudinaryService;
+import com.rajpolymath.dreamex.media.MediaKind;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,9 +16,30 @@ public class ProfileService {
     private static final int MAX_QUERY_LENGTH = 30;
 
     private final UserRepository userRepository;
+    private final CloudinaryService cloudinary;
 
-    public ProfileService(UserRepository userRepository) {
+    public ProfileService(UserRepository userRepository, CloudinaryService cloudinary) {
         this.userRepository = userRepository;
+        this.cloudinary = cloudinary;
+    }
+
+    /** Use a photo the user uploaded to Cloudinary with an avatar upload ticket. */
+    @Transactional
+    public UserResponse setAvatar(Long userId, String publicId) {
+        String id = publicId == null ? "" : publicId.trim();
+        if (!cloudinary.belongsTo(id, MediaKind.AVATAR, userId)) {
+            throw new BadRequestException("This photo was not uploaded with your upload ticket");
+        }
+        User user = load(userId);
+        user.setAvatarUrl(cloudinary.avatarUrl(id));
+        return UserResponse.from(userRepository.saveAndFlush(user));
+    }
+
+    @Transactional
+    public UserResponse removeAvatar(Long userId) {
+        User user = load(userId);
+        user.setAvatarUrl(null);
+        return UserResponse.from(userRepository.saveAndFlush(user));
     }
 
     @Transactional(readOnly = true)

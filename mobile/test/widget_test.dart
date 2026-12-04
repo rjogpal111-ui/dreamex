@@ -49,6 +49,7 @@ void main() {
 
     expect(find.text('Welcome, Raj'), findsOneWidget);
     expect(find.byIcon(Icons.logout), findsOneWidget);
+    expect(find.byTooltip('Upload video'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
   });
 
@@ -62,6 +63,19 @@ void main() {
     expect(find.text('Building Dreamex'), findsOneWidget);
     expect(find.text('raj@example.com'), findsOneWidget);
     expect(find.text('Edit profile'), findsOneWidget);
+    expect(find.text('No videos yet'), findsOneWidget);
+    expect(find.byIcon(Icons.camera_alt), findsOneWidget);
+  });
+
+  testWidgets('plus button opens the upload screen', (tester) async {
+    await tester.pumpWidget(DreamexApp(controller: signedInController()));
+
+    await tester.tap(find.byTooltip('Upload video'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('New video'), findsOneWidget);
+    expect(find.text('Choose video'), findsOneWidget);
+    expect(find.text('Post video'), findsOneWidget);
   });
 
   testWidgets('edit profile screen is filled with current values', (tester) async {

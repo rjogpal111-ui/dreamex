@@ -44,6 +44,9 @@ management:
         enabled: true
 
 dreamex:
+  cloudinary:
+    # From the Cloudinary dashboard: "API environment variable", cloudinary://KEY:SECRET@CLOUD_NAME
+    url: ${CLOUDINARY_URL:}
   jwt:
     # Dev-only default. Production MUST set JWT_SECRET (base64, at least 32 bytes): openssl rand -base64 48
     secret: ${JWT_SECRET:jaaKGUFk/M28umMZ8nKtEOHg8WSIMHul1OJhmbxWcgWecAUNXnLz+Ra6Rkzm54nm}

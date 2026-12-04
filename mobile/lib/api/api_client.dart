@@ -2,7 +2,9 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../models/upload_ticket.dart';
 import '../models/user.dart';
+import '../models/video.dart';
 
 /// An error from the server, in the backend's standard ApiError shape.
 class ApiException implements Exception {
@@ -69,6 +71,44 @@ class ApiClient {
   Future<User> profile(String token, String username) async {
     final json = await _send('GET', '/api/users/${Uri.encodeComponent(username)}',
         token: token);
+    return User.fromJson(json);
+  }
+
+  /// type is 'video' or 'avatar'.
+  Future<UploadTicket> uploadTicket(String token, String type) async {
+    final json = await _send('POST', '/api/uploads/ticket?type=$type', token: token);
+    return UploadTicket.fromJson(json);
+  }
+
+  Future<Video> createVideo(
+    String token, {
+    required String publicId,
+    String? caption,
+    double? durationSeconds,
+    int? width,
+    int? height,
+  }) async {
+    final json = await _send('POST', '/api/videos', token: token, body: {
+      'publicId': publicId,
+      if (caption != null && caption.trim().isNotEmpty) 'caption': caption.trim(),
+      if (durationSeconds != null) 'durationSeconds': durationSeconds,
+      if (width != null) 'width': width,
+      if (height != null) 'height': height,
+    });
+    return Video.fromJson(json);
+  }
+
+  Future<List<Video>> userVideos(String token, String username, {int page = 0}) async {
+    final body = await _request(
+        'GET', '/api/users/${Uri.encodeComponent(username)}/videos?page=$page',
+        token: token);
+    if (body is! List) return const [];
+    return body.whereType<Map<String, dynamic>>().map(Video.fromJson).toList(growable: false);
+  }
+
+  Future<User> setAvatar(String token, String publicId) async {
+    final json = await _send('PUT', '/api/users/me/avatar',
+        token: token, body: {'publicId': publicId});
     return User.fromJson(json);
   }
 

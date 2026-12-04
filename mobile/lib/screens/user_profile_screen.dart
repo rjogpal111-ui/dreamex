@@ -4,6 +4,7 @@ import '../api/api_client.dart';
 import '../auth/auth_controller.dart';
 import '../models/user.dart';
 import '../widgets/profile_header.dart';
+import '../widgets/video_grid.dart';
 
 /// Someone else's public profile.
 class UserProfileScreen extends StatefulWidget {
@@ -23,13 +24,14 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    _load(initial: true);
   }
 
-  Future<void> _load() async {
+  /// [initial] is true when called from initState, where setState is not allowed.
+  Future<void> _load({bool initial = false}) async {
     final token = widget.controller.token;
     if (token == null) return;
-    setState(() => _error = null);
+    if (!initial) setState(() => _error = null);
     try {
       final user = await widget.controller.api.profile(token, widget.username);
       if (mounted) setState(() => _user = user);
@@ -47,7 +49,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(_error!),
           const SizedBox(height: 12),
-          OutlinedButton(onPressed: _load, child: const Text('Try again')),
+          OutlinedButton(onPressed: () => _load(), child: const Text('Try again')),
         ]),
       );
     } else if (user == null) {
@@ -58,12 +60,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         children: [
           ProfileHeader(user: user),
           const SizedBox(height: 32),
-          const Card(
-            child: ListTile(
-              leading: Icon(Icons.video_library_outlined),
-              title: Text('No videos yet'),
-            ),
-          ),
+          VideoGrid(controller: widget.controller, username: user.username),
         ],
       );
     }

@@ -23,9 +23,12 @@ class UserAvatar extends StatelessWidget {
 
 /// Photo, name, @username and bio, stacked in the middle.
 class ProfileHeader extends StatelessWidget {
-  const ProfileHeader({super.key, required this.user});
+  const ProfileHeader({super.key, required this.user, this.onAvatarTap});
 
   final User user;
+
+  /// When set, the photo shows a camera badge and can be tapped.
+  final VoidCallback? onAvatarTap;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +36,27 @@ class ProfileHeader extends StatelessWidget {
     final bio = user.bio;
     return Column(
       children: [
-        UserAvatar(user: user, radius: 48),
+        if (onAvatarTap == null)
+          UserAvatar(user: user, radius: 48)
+        else
+          InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onAvatarTap,
+            child: Stack(
+              children: [
+                UserAvatar(user: user, radius: 48),
+                Positioned(
+                  right: 0,
+                  bottom: 0,
+                  child: CircleAvatar(
+                    radius: 16,
+                    backgroundColor: theme.colorScheme.primary,
+                    child: Icon(Icons.camera_alt, size: 18, color: theme.colorScheme.onPrimary),
+                  ),
+                ),
+              ],
+            ),
+          ),
         const SizedBox(height: 16),
         Text(user.name, textAlign: TextAlign.center, style: theme.textTheme.headlineSmall),
         const SizedBox(height: 4),
