@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import '../models/comment.dart';
 import '../models/inbox.dart';
 import '../models/profile_details.dart';
+import '../models/report.dart';
 import '../models/upload_ticket.dart';
 import '../models/user.dart';
 import '../models/video.dart';
@@ -65,6 +66,42 @@ class ApiClient {
   Future<void> resetPassword(String email, String code, String newPassword) async {
     await _request('POST', '/api/auth/reset-password',
         body: {'email': email.trim(), 'code': code.trim(), 'newPassword': newPassword});
+  }
+
+  /// Confirms the email with the 6-digit code sent at sign-up. Returns the updated account.
+  Future<User> verifyEmail(String token, String code) async {
+    final json = await _send('POST', '/api/users/me/verify-email', token: token, body: {'code': code.trim()});
+    return User.fromJson(json);
+  }
+
+  /// Emails a new confirmation code (at most one a minute).
+  Future<void> resendVerification(String token) async {
+    await _request('POST', '/api/users/me/verify-email/resend', token: token);
+  }
+
+  /// Moderators only. [open] true: waiting for review, oldest first. False: already dealt with.
+  Future<List<Report>> reports(String token, {bool open = true, int page = 0}) async {
+    final body = await _request(
+        'GET', '/api/admin/reports?status=${open ? 'open' : 'closed'}&page=$page',
+        token: token);
+    if (body is! List) return const [];
+    return body.whereType<Map<String, dynamic>>().map(Report.fromJson).toList(growable: false);
+  }
+
+  /// How many reports are waiting for review. Moderators only.
+  Future<int> openReportCount(String token) async {
+    final json = await _send('GET', '/api/admin/reports/count', token: token);
+    return (json['open'] as num?)?.toInt() ?? 0;
+  }
+
+  /// [action] is 'dismiss', 'remove-video' or 'ban-user'. Returns the closed report.
+  Future<Report> resolveReport(String token, int reportId, String action) async {
+    final json = await _send('POST', '/api/admin/reports/$reportId/$action', token: token);
+    return Report.fromJson(json);
+  }
+
+  Future<void> unban(String token, String username) async {
+    await _request('POST', '/api/admin/users/${Uri.encodeComponent(username)}/unban', token: token);
   }
 
   /// Tells the server this phone's Firebase address, for pop-up notifications.

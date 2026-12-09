@@ -62,6 +62,10 @@ dreamex:
     # Brevo (brevo.com) API key and a sender address verified in Brevo. Empty = emails off.
     brevo-api-key: ${BREVO_API_KEY:}
     from: ${MAIL_FROM:}
+    # New accounts must type an emailed code before posting. Only applies when email is set up above.
+    require-verification: ${REQUIRE_EMAIL_VERIFICATION:true}
+  # Comma-separated account emails that may review reports in the app. Empty = nobody.
+  admin-emails: ${ADMIN_EMAILS:}
   cloudinary:
     # From the Cloudinary dashboard: "API environment variable", cloudinary://KEY:SECRET@CLOUD_NAME
     url: ${CLOUDINARY_URL:}

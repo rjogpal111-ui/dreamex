@@ -17,6 +17,7 @@ import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -50,9 +51,12 @@ class PasswordResetFlowTest {
     }
 
     private String codeSentTo(String address) {
+        // Sign-up also emails a confirmation code, so pick the latest reset email.
         ArgumentCaptor<String> subject = ArgumentCaptor.forClass(String.class);
-        verify(email).send(org.mockito.ArgumentMatchers.eq(address), subject.capture(), anyString());
-        Matcher m = Pattern.compile("(\\d{6})").matcher(subject.getValue());
+        verify(email, atLeastOnce()).send(org.mockito.ArgumentMatchers.eq(address), subject.capture(), anyString());
+        String latest = subject.getAllValues().stream().filter(s -> s.contains("reset")).reduce((a, b) -> b)
+                .orElseThrow();
+        Matcher m = Pattern.compile("(\\d{6})").matcher(latest);
         assertThat(m.find()).isTrue();
         return m.group(1);
     }

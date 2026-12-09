@@ -7,6 +7,7 @@ import 'config.dart';
 import 'push/push_service.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/verify_email_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -42,7 +43,9 @@ class DreamexApp extends StatelessWidget {
           AuthStatus.loading =>
             const Scaffold(body: Center(child: CircularProgressIndicator())),
           AuthStatus.signedOut => LoginScreen(controller: controller),
-          AuthStatus.signedIn => HomeScreen(controller: controller),
+          AuthStatus.signedIn => controller.user?.emailVerified == false
+              ? VerifyEmailScreen(controller: controller)
+              : HomeScreen(controller: controller),
         },
       ),
     );

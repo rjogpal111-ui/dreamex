@@ -9,14 +9,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
-import java.util.HexFormat;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -31,7 +26,6 @@ public class PasswordResetService {
     private final PasswordResetRepository resets;
     private final PasswordEncoder passwordEncoder;
     private final EmailService email;
-    private final SecureRandom random = new SecureRandom();
 
     public PasswordResetService(UserRepository users, PasswordResetRepository resets,
                                 PasswordEncoder passwordEncoder, EmailService email) {
@@ -53,16 +47,16 @@ public class PasswordResetService {
         Optional<User> found = users.findByEmail(normalize(rawEmail));
         if (found.isEmpty()) return;
         User user = found.get();
-        String code = String.format("%06d", random.nextInt(1_000_000));
+        String code = OneTimeCode.generate();
         resets.deleteAllForUser(user.getId());
-        resets.save(new PasswordReset(user.getId(), hash(user.getId(), code),
+        resets.save(new PasswordReset(user.getId(), OneTimeCode.hash(user.getId(), code),
                 now().plus(CODE_LIFETIME)));
         email.send(user.getEmail(), "Your Dreamex password reset code: " + code, """
                 <p>Hi %s,</p>
                 <p>Your Dreamex password reset code is:</p>
                 <p style="font-size:28px;font-weight:bold;letter-spacing:4px">%s</p>
                 <p>It works for 15 minutes. If you did not ask for this, you can ignore this email.</p>
-                """.formatted(escape(user.getUsername()), code));
+                """.formatted(OneTimeCode.escapeHtml(user.getUsername()), code));
     }
 
     @Transactional(noRollbackFor = BadRequestException.class)
@@ -74,26 +68,15 @@ public class PasswordResetService {
             resets.deleteAllForUser(user.getId());
             throw new BadRequestException(WRONG_CODE);
         }
-        String given = code == null ? "" : code.trim();
-        if (!MessageDigest.isEqual(hash(user.getId(), given).getBytes(StandardCharsets.UTF_8),
-                reset.getCodeHash().getBytes(StandardCharsets.UTF_8))) {
+        if (!OneTimeCode.matches(user.getId(), code, reset.getCodeHash())) {
             reset.countAttempt();
             resets.save(reset);
             throw new BadRequestException(WRONG_CODE);
         }
         user.setPasswordHash(passwordEncoder.encode(newPassword));
+        user.setEmailVerified(true); // the code reached their inbox, so the email is theirs
         users.save(user);
         resets.deleteAllForUser(user.getId());
-    }
-
-    private static String hash(Long userId, String code) {
-        try {
-            byte[] digest = MessageDigest.getInstance("SHA-256")
-                    .digest((userId + ":" + code).getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(digest);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
     }
 
     private static LocalDateTime now() {
@@ -102,9 +85,5 @@ public class PasswordResetService {
 
     private static String normalize(String email) {
         return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
-    }
-
-    private static String escape(String s) {
-        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 }

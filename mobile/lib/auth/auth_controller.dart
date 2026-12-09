@@ -21,6 +21,9 @@ class AuthController extends ChangeNotifier {
   User? user;
   String? _token;
 
+  /// Why the user was logged out (e.g. the account was suspended), for the login screen.
+  String? signedOutMessage;
+
   String? get token => _token;
   String get serverUrl => api.baseUrl;
 
@@ -40,7 +43,10 @@ class AuthController extends ChangeNotifier {
       _setStatus(AuthStatus.signedIn);
       _registerPush();
     } on ApiException catch (e) {
-      if (e.statusCode == 401) await store.write(_tokenKey, null);
+      if (e.statusCode == 401) {
+        await store.write(_tokenKey, null);
+        signedOutMessage = e.message;
+      }
       user = null;
       _setStatus(AuthStatus.signedOut);
     }
@@ -69,6 +75,32 @@ class AuthController extends ChangeNotifier {
     if (current == null) return;
     user = await api.updateProfile(current, displayName: displayName, bio: bio);
     notifyListeners();
+  }
+
+  /// Confirms the email with the emailed 6-digit code.
+  Future<void> verifyEmail(String code) async {
+    final current = _token;
+    if (current == null) return;
+    user = await api.verifyEmail(current, code);
+    notifyListeners();
+  }
+
+  Future<void> resendVerification() async {
+    final current = _token;
+    if (current == null) return;
+    await api.resendVerification(current);
+  }
+
+  /// Re-reads the account, e.g. after the email was confirmed another way.
+  Future<void> reloadUser() async {
+    final current = _token;
+    if (current == null) return;
+    try {
+      user = await api.me(current);
+      notifyListeners();
+    } on ApiException catch (e) {
+      if (e.statusCode == 401) await _forgetLogin(e.message);
+    }
   }
 
   /// Goes up by one each time the user posts a video, so video lists know to reload.
@@ -115,6 +147,14 @@ class AuthController extends ChangeNotifier {
     _setStatus(AuthStatus.signedOut);
   }
 
+  Future<void> _forgetLogin(String message) async {
+    await store.write(_tokenKey, null);
+    _token = null;
+    user = null;
+    signedOutMessage = message;
+    _setStatus(AuthStatus.signedOut);
+  }
+
   Future<void> setServerUrl(String url) async {
     api.baseUrl = url.trim();
     await store.write(_serverKey, api.baseUrl);
@@ -122,6 +162,7 @@ class AuthController extends ChangeNotifier {
   }
 
   Future<void> _signIn(AuthResult result) async {
+    signedOutMessage = null;
     await store.write(_tokenKey, result.token);
     _token = result.token;
     user = result.user;

@@ -19,7 +19,9 @@ class _LoginScreenState extends State<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _busy = false;
-  String? _error;
+
+  /// Starts with the reason for a forced log-out, e.g. a suspended account.
+  late String? _error = widget.controller.signedOutMessage;
 
   @override
   void dispose() {
