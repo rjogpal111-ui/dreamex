@@ -136,6 +136,38 @@ void main() {
     expect(reports.single.reportedUser!.banned, isTrue);
     expect(reports.single.reportsOnTarget, 4);
   });
+
+  test('the For you feed asks for ranked videos and reads view counts', () async {
+    final client = ApiClient(
+      baseUrl: 'http://server',
+      httpClient: MockClient((request) async {
+        expect(request.url.path, '/api/videos');
+        expect(request.url.queryParameters['sort'], 'top');
+        return http.Response(
+            jsonEncode([
+              {'id': 1, 'videoUrl': 'http://v', 'thumbnailUrl': 'http://t', 'author': userJson, 'viewCount': 1234},
+            ]),
+            200);
+      }),
+    );
+
+    final videos = await client.latestVideos('abc');
+
+    expect(videos.single.viewCount, 1234);
+  });
+
+  test('recordView posts to the video', () async {
+    final client = ApiClient(
+      baseUrl: 'http://server',
+      httpClient: MockClient((request) async {
+        expect(request.method, 'POST');
+        expect(request.url.path, '/api/videos/42/view');
+        return http.Response('', 204);
+      }),
+    );
+
+    await client.recordView('abc', 42);
+  });
 }
 
 class SocketLikeException implements Exception {

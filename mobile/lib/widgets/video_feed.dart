@@ -84,7 +84,9 @@ class _VideoFeedState extends State<VideoFeed> with WidgetsBindingObserver {
           : await api.latestVideos(token, page: _nextPage);
       if (!mounted) return;
       setState(() {
-        _videos.addAll(page);
+        // The ranking can shift between pages; don't show the same video twice.
+        final seen = _videos.map((v) => v.id).toSet();
+        _videos.addAll(page.where((v) => seen.add(v.id)));
         _nextPage++;
         if (page.length < 20) _reachedEnd = true;
       });

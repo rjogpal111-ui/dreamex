@@ -39,6 +39,9 @@ public class AccountStatusFilter extends OncePerRequestFilter {
             "/api/devices/remove",
             "/api/notifications/read-all");
 
+    /** Watching counts as a view even before the email is confirmed. */
+    private static final java.util.regex.Pattern VIEW = java.util.regex.Pattern.compile("/api/videos/\\d+/view");
+
     private final UserRepository users;
     private final ObjectMapper objectMapper;
 
@@ -61,6 +64,7 @@ public class AccountStatusFilter extends OncePerRequestFilter {
                 return;
             } else if (!state.get().emailVerified() && isChange(request)
                     && !ALLOWED_BEFORE_CONFIRMING.contains(path(request))
+                    && !VIEW.matcher(path(request)).matches()
                     && !path(request).startsWith("/api/auth/")) {
                 write(request, response, HttpStatus.FORBIDDEN, CONFIRM_EMAIL);
                 return;

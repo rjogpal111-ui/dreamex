@@ -177,3 +177,15 @@ dreamex/
   Only switched on when Brevo email is set up; `REQUIRE_EMAIL_VERIFICATION=false` turns it off.
 - App: confirm-email screen after sign-up, "Review reports" in Settings for moderators (Open and Closed tabs,
   watch the video, Dismiss, Remove video, Ban user, Unban), and the login screen says why you were logged out.
+
+**View counts and ranked "For you" feed: done.**
+
+- Flyway V10: `videos.view_count`, `videos.score`, `video_views` (last time each person watched each video).
+- `POST /api/videos/{id}/view`: the app calls it after 2 seconds of playback. Your own videos don't count, and the
+  same person counts once per 6 hours, so loops and replays don't inflate the number. Videos carry `viewCount`.
+- `GET /api/videos` is now ranked (`sort=top`, the default); `sort=new` still gives newest first.
+  Score = (1 + 3·likes + 4·comments + 0.2·views) / (hours old + 2)^1.5, so engagement pushes a video up and age
+  pulls it down. Scores are refreshed every 10 minutes (`FEED_RANK_EVERY_MS`) and stored on the video, so the feed
+  is one sorted query. Videos older than 30 days get score 0 and come after everything newer.
+- App: view count under the author name on each video and on profile grid thumbnails; the feed skips a video it
+  already showed if the ranking shifts while you scroll.

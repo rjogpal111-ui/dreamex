@@ -15,6 +15,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -27,15 +30,20 @@ public class VideoService {
 
     static final int PAGE_SIZE = 20;
 
+    /** Watching the same video again within this time counts as one view. */
+    static final Duration VIEW_REPEAT_GAP = Duration.ofHours(6);
+
     private final VideoRepository videoRepository;
     private final UserRepository userRepository;
     private final CloudinaryService cloudinary;
     private final VideoLikeRepository likeRepository;
     private final CommentRepository commentRepository;
+    private final VideoViewRepository viewRepository;
 
     public VideoService(VideoRepository videoRepository, UserRepository userRepository,
                         CloudinaryService cloudinary, VideoLikeRepository likeRepository,
-                        CommentRepository commentRepository) {
+                        CommentRepository commentRepository, VideoViewRepository viewRepository) {
+        this.viewRepository = viewRepository;
         this.videoRepository = videoRepository;
         this.userRepository = userRepository;
         this.cloudinary = cloudinary;
@@ -91,6 +99,37 @@ public class VideoService {
         videoRepository.delete(video);
         videoRepository.flush();
         cloudinary.delete(publicId, MediaKind.VIDEO);
+    }
+
+    /** "For you": best-ranked first (see FeedRanker). */
+    @Transactional(readOnly = true)
+    public List<VideoResponse> forYou(Long viewerId, int page) {
+        List<Video> videos = viewerId == null
+                ? videoRepository.findByAuthorBannedAtIsNullOrderByScoreDescCreatedAtDescIdDesc(pageOf(page))
+                : videoRepository.rankedFor(viewerId, pageOf(page));
+        return toResponses(viewerId, videos);
+    }
+
+    /**
+     * Counts one view. Your own videos don't count, and watching again within 6 hours counts once,
+     * so replays and loops don't inflate the number.
+     */
+    @Transactional
+    public void recordView(Long viewerId, Long videoId) {
+        Video video = videoRepository.findWithAuthorById(videoId)
+                .filter(v -> !v.getAuthor().isBanned())
+                .orElseThrow(() -> new ResourceNotFoundException("Video not found"));
+        if (video.getAuthor().getId().equals(viewerId)) return;
+        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
+        VideoView last = viewRepository.findById(new VideoView.Key(videoId, viewerId)).orElse(null);
+        if (last == null) {
+            viewRepository.save(new VideoView(videoId, viewerId, now));
+        } else if (last.getViewedAt().plus(VIEW_REPEAT_GAP).isBefore(now)) {
+            last.setViewedAt(now);
+        } else {
+            return;
+        }
+        videoRepository.addView(videoId);
     }
 
     /** Newest videos from everyone. */
@@ -156,6 +195,7 @@ public class VideoService {
                 video.getCreatedAt(),
                 likeCount,
                 commentCount,
-                likedByMe);
+                likedByMe,
+                video.getViewCount());
     }
 }

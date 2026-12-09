@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
 import '../auth/auth_controller.dart';
+import '../api/api_client.dart';
 import '../models/video.dart';
+import '../util/format.dart';
 import 'profile_header.dart';
 import 'video_actions.dart';
 
@@ -37,6 +41,11 @@ class _VideoPageState extends State<VideoPage> {
   bool _failed = false;
   bool _pausedByUser = false;
 
+  /// A view counts after this much watching, so quick swipes past don't.
+  static const _viewAfter = Duration(seconds: 2);
+  Timer? _viewTimer;
+  bool _viewCounted = false;
+
   @override
   void initState() {
     super.initState();
@@ -69,8 +78,23 @@ class _VideoPageState extends State<VideoPage> {
     if (!_ready) return;
     if (widget.active && !_pausedByUser) {
       _player.play();
+      _viewTimer ??= Timer(_viewAfter, _countView);
     } else {
       _player.pause();
+      _viewTimer?.cancel();
+      _viewTimer = null;
+    }
+  }
+
+  Future<void> _countView() async {
+    final controller = widget.controller;
+    final token = controller?.token;
+    if (_viewCounted || controller == null || token == null) return;
+    _viewCounted = true;
+    try {
+      await controller.api.recordView(token, widget.video.id);
+    } on ApiException {
+      // A missed view is not worth bothering anyone about.
     }
   }
 
@@ -82,6 +106,7 @@ class _VideoPageState extends State<VideoPage> {
 
   @override
   void dispose() {
+    _viewTimer?.cancel();
     _player.dispose();
     super.dispose();
   }
@@ -146,6 +171,9 @@ class _VideoPageState extends State<VideoPage> {
                                 color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
                       ]),
                     ),
+                    const SizedBox(height: 4),
+                    Text(viewsLabel(video.viewCount),
+                        style: const TextStyle(color: Colors.white70, fontSize: 13)),
                     if (caption != null && caption.isNotEmpty) ...[
                       const SizedBox(height: 8),
                       Text(caption,
