@@ -43,6 +43,13 @@ public class Video {
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
+    @Column(name = "view_count", nullable = false)
+    private long viewCount;
+
+    /** "For you" rank. Set by FeedRanker; higher shows first. */
+    @Column(nullable = false)
+    private double score;
+
     protected Video() {
     }
 
@@ -59,6 +66,15 @@ public class Video {
     @PrePersist
     void onCreate() {
         createdAt = LocalDateTime.now(ZoneOffset.UTC);
+        score = FeedRanker.score(0, 0, 0, 0);
+    }
+
+    public long getViewCount() {
+        return viewCount;
+    }
+
+    public double getScore() {
+        return score;
     }
 
     public Long getId() {

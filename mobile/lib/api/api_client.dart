@@ -157,9 +157,9 @@ class ApiClient {
     return Video.fromJson(json);
   }
 
-  /// Newest videos from everyone, 20 per page.
+  /// "For you": videos from everyone, best-ranked first, 20 per page.
   Future<List<Video>> latestVideos(String token, {int page = 0}) async {
-    final body = await _request('GET', '/api/videos?page=$page', token: token);
+    final body = await _request('GET', '/api/videos?sort=top&page=$page', token: token);
     if (body is! List) return const [];
     return body.whereType<Map<String, dynamic>>().map(Video.fromJson).toList(growable: false);
   }
@@ -169,6 +169,11 @@ class ApiClient {
     final body = await _request('GET', '/api/videos/following?page=$page', token: token);
     if (body is! List) return const [];
     return body.whereType<Map<String, dynamic>>().map(Video.fromJson).toList(growable: false);
+  }
+
+  /// Counts a view once the video has played for a moment. The server ignores replays and your own videos.
+  Future<void> recordView(String token, int videoId) async {
+    await _request('POST', '/api/videos/$videoId/view', token: token);
   }
 
   /// Returns the new like count.

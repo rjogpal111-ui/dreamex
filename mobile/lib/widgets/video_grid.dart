@@ -4,6 +4,7 @@ import '../api/api_client.dart';
 import '../auth/auth_controller.dart';
 import '../models/video.dart';
 import '../screens/video_player_screen.dart';
+import '../util/format.dart';
 
 /// Three-across grid of one person's video thumbnails.
 class VideoGrid extends StatefulWidget {
@@ -109,14 +110,27 @@ class _VideoGridState extends State<VideoGrid> {
               initialIndex: index,
             ),
           )),
-          child: Image.network(
-            video.thumbnailUrl,
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stack) => const ColoredBox(
-              color: Colors.black26,
-              child: Center(child: Icon(Icons.movie_outlined)),
+          child: Stack(fit: StackFit.expand, children: [
+            Image.network(
+              video.thumbnailUrl,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stack) => const ColoredBox(
+                color: Colors.black26,
+                child: Center(child: Icon(Icons.movie_outlined)),
+              ),
             ),
-          ),
+            Positioned(
+              left: 4,
+              bottom: 4,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.play_arrow_outlined,
+                    size: 16, color: Colors.white, shadows: [Shadow(blurRadius: 4)]),
+                Text(compactCount(video.viewCount),
+                    style: const TextStyle(
+                        color: Colors.white, fontSize: 12, shadows: [Shadow(blurRadius: 4)])),
+              ]),
+            ),
+          ]),
         );
       },
     );

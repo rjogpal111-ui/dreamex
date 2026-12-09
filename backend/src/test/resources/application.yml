@@ -8,6 +8,10 @@ spring:
       ddl-auto: validate
 
 dreamex:
+  feed:
+    # Tests call FeedRanker.recompute() themselves.
+    first-rank-after-ms: 86400000
+    rank-every-ms: 86400000
   rate-limit:
     logins-per-5-minutes: 100000
     registrations-per-hour: 100000

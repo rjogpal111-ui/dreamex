@@ -38,11 +38,22 @@ public class VideoController {
         videoService.delete(userId, id);
     }
 
-    /** Newest videos from everyone, 20 per page. */
+    /**
+     * Videos from everyone, 20 per page. sort=top (default) is the ranked "For you" feed;
+     * sort=new is newest first.
+     */
     @GetMapping("/api/videos")
-    public List<VideoResponse> latest(@AuthenticationPrincipal Long userId,
-                                      @RequestParam(defaultValue = "0") int page) {
-        return videoService.latest(userId, page);
+    public List<VideoResponse> feed(@AuthenticationPrincipal Long userId,
+                                    @RequestParam(defaultValue = "top") String sort,
+                                    @RequestParam(defaultValue = "0") int page) {
+        return "new".equalsIgnoreCase(sort) ? videoService.latest(userId, page) : videoService.forYou(userId, page);
+    }
+
+    /** The app calls this once a video has played for a moment. */
+    @PostMapping("/api/videos/{id}/view")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void view(@AuthenticationPrincipal Long userId, @PathVariable Long id) {
+        videoService.recordView(userId, id);
     }
 
     /** Newest videos from people you follow, 20 per page. */

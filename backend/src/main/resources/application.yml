@@ -66,6 +66,9 @@ dreamex:
     require-verification: ${REQUIRE_EMAIL_VERIFICATION:true}
   # Comma-separated account emails that may review reports in the app. Empty = nobody.
   admin-emails: ${ADMIN_EMAILS:}
+  feed:
+    # How often the "For you" ranking is refreshed.
+    rank-every-ms: ${FEED_RANK_EVERY_MS:600000}
   cloudinary:
     # From the Cloudinary dashboard: "API environment variable", cloudinary://KEY:SECRET@CLOUD_NAME
     url: ${CLOUDINARY_URL:}

@@ -13,6 +13,7 @@ class Video {
     this.likeCount = 0,
     this.commentCount = 0,
     this.likedByMe = false,
+    this.viewCount = 0,
   });
 
   final int id;
@@ -26,6 +27,7 @@ class Video {
   final int likeCount;
   final int commentCount;
   final bool likedByMe;
+  final int viewCount;
 
   factory Video.fromJson(Map<String, dynamic> json) => Video(
         id: (json['id'] as num).toInt(),
@@ -39,5 +41,6 @@ class Video {
         likeCount: (json['likeCount'] as num?)?.toInt() ?? 0,
         commentCount: (json['commentCount'] as num?)?.toInt() ?? 0,
         likedByMe: json['likedByMe'] as bool? ?? false,
+        viewCount: (json['viewCount'] as num?)?.toInt() ?? 0,
       );
 }
