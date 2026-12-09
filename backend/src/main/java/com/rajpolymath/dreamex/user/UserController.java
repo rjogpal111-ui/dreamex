@@ -1,5 +1,6 @@
 package com.rajpolymath.dreamex.user;
 
+import com.rajpolymath.dreamex.auth.EmailVerificationService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -25,10 +26,32 @@ public class UserController {
 
     private final ProfileService profileService;
     private final AccountService accountService;
+    private final EmailVerificationService verification;
 
-    public UserController(ProfileService profileService, AccountService accountService) {
+    public UserController(ProfileService profileService, AccountService accountService,
+                          EmailVerificationService verification) {
         this.profileService = profileService;
         this.accountService = accountService;
+        this.verification = verification;
+    }
+
+    public record VerifyEmailRequest(
+            @NotBlank @Size(min = 6, max = 6, message = "must be the 6-digit code") String code) {
+    }
+
+    /** Confirms the email with the 6-digit code sent at sign-up. Returns the updated account. */
+    @PostMapping("/me/verify-email")
+    public UserResponse verifyEmail(@AuthenticationPrincipal Long userId,
+                                    @Valid @RequestBody VerifyEmailRequest request) {
+        verification.verify(userId, request.code());
+        return profileService.me(userId);
+    }
+
+    /** Emails a new confirmation code (at most one a minute). */
+    @PostMapping("/me/verify-email/resend")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resendVerification(@AuthenticationPrincipal Long userId) {
+        verification.resend(userId);
     }
 
     public record ChangePasswordRequest(

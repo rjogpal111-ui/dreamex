@@ -4,6 +4,7 @@ import com.rajpolymath.dreamex.common.error.BadRequestException;
 import com.rajpolymath.dreamex.common.error.ResourceNotFoundException;
 import com.rajpolymath.dreamex.media.CloudinaryService;
 import com.rajpolymath.dreamex.media.MediaKind;
+import com.rajpolymath.dreamex.moderation.AdminAccess;
 import com.rajpolymath.dreamex.safety.BlockRepository;
 import com.rajpolymath.dreamex.social.FollowRepository;
 import com.rajpolymath.dreamex.video.VideoRepository;
@@ -23,11 +24,13 @@ public class ProfileService {
     private final FollowRepository followRepository;
     private final VideoRepository videoRepository;
     private final BlockRepository blocks;
+    private final AdminAccess adminAccess;
 
     public ProfileService(UserRepository userRepository, CloudinaryService cloudinary,
                           FollowRepository followRepository, VideoRepository videoRepository,
-                          BlockRepository blocks) {
+                          BlockRepository blocks, AdminAccess adminAccess) {
         this.blocks = blocks;
+        this.adminAccess = adminAccess;
         this.userRepository = userRepository;
         this.cloudinary = cloudinary;
         this.followRepository = followRepository;
@@ -43,19 +46,19 @@ public class ProfileService {
         }
         User user = load(userId);
         user.setAvatarUrl(cloudinary.avatarUrl(id));
-        return UserResponse.from(userRepository.saveAndFlush(user));
+        return toResponse(userRepository.saveAndFlush(user));
     }
 
     @Transactional
     public UserResponse removeAvatar(Long userId) {
         User user = load(userId);
         user.setAvatarUrl(null);
-        return UserResponse.from(userRepository.saveAndFlush(user));
+        return toResponse(userRepository.saveAndFlush(user));
     }
 
     @Transactional(readOnly = true)
     public UserResponse me(Long userId) {
-        return UserResponse.from(load(userId));
+        return toResponse(load(userId));
     }
 
     @Transactional
@@ -71,13 +74,14 @@ public class ProfileService {
         if (request.avatarUrl() != null) {
             user.setAvatarUrl(emptyToNull(request.avatarUrl()));
         }
-        return UserResponse.from(userRepository.saveAndFlush(user));
+        return toResponse(userRepository.saveAndFlush(user));
     }
 
     /** Public profile with follower, following and video counts as seen by the viewer. */
     @Transactional(readOnly = true)
     public ProfileDetailsResponse details(Long viewerId, String username) {
         User user = userRepository.findByUsername(username.trim().toLowerCase(Locale.ROOT))
+                .filter(u -> !u.isBanned())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         Long id = user.getId();
         boolean me = id.equals(viewerId);
@@ -100,8 +104,13 @@ public class ProfileService {
         return userRepository
                 .findTop20ByUsernameStartingWithIgnoreCaseOrDisplayNameStartingWithIgnoreCaseOrderByUsernameAsc(q, q)
                 .stream()
+                .filter(u -> !u.isBanned())
                 .map(ProfileResponse::from)
                 .toList();
+    }
+
+    private UserResponse toResponse(User user) {
+        return UserResponse.from(user, adminAccess.isAdmin(user));
     }
 
     private User load(Long userId) {

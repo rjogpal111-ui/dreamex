@@ -18,7 +18,12 @@ Free-tier limits: the Render server sleeps after 15 minutes without traffic, and
    - `DB_URL`: `jdbc:mysql://HOST:4000/dreamex?createDatabaseIfNotExist=true&sslMode=VERIFY_IDENTITY&enabledTLSProtocols=TLSv1.2,TLSv1.3` (replace `HOST`)
    - `DB_USERNAME`: the TiDB user
    - `DB_PASSWORD`: the TiDB password
+   - `ADMIN_EMAILS`: your own account email (comma-separate several). These accounts see **Review reports** in
+     the app's Settings. Leave empty and nobody can review reports.
    (`JWT_SECRET` is generated automatically.)
+
+   New accounts must confirm their email with a 6-digit code once `BREVO_API_KEY` and `MAIL_FROM` are set.
+   To turn that off, add `REQUIRE_EMAIL_VERIFICATION` = `false`.
 4. **Apply**. The first build takes about 5–10 minutes.
 5. Check `https://<your-service>.onrender.com/api/health` shows `"status":"UP"`.
 

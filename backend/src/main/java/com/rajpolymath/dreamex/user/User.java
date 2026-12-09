@@ -44,6 +44,13 @@ public class User {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified = true;
+
+    /** Set when a moderator bans the account; null for everyone else. */
+    @Column(name = "banned_at")
+    private LocalDateTime bannedAt;
+
     protected User() {
     }
 
@@ -108,6 +115,26 @@ public class User {
 
     public String getPasswordHash() {
         return passwordHash;
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerified;
+    }
+
+    public void setEmailVerified(boolean emailVerified) {
+        this.emailVerified = emailVerified;
+    }
+
+    public boolean isBanned() {
+        return bannedAt != null;
+    }
+
+    public LocalDateTime getBannedAt() {
+        return bannedAt;
+    }
+
+    public void setBannedAt(LocalDateTime bannedAt) {
+        this.bannedAt = bannedAt;
     }
 
     public LocalDateTime getCreatedAt() {

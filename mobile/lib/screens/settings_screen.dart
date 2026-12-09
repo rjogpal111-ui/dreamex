@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
 import '../auth/auth_controller.dart';
+import 'reports_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, required this.controller});
@@ -89,6 +90,16 @@ class SettingsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(children: [
+        if (controller.user?.isAdmin == true) ...[
+          ListTile(
+            leading: const Icon(Icons.shield_outlined),
+            title: const Text('Review reports'),
+            subtitle: const Text('Moderators only'),
+            onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => ReportsScreen(controller: controller))),
+          ),
+          const Divider(),
+        ],
         ListTile(
           leading: const Icon(Icons.lock_outline),
           title: const Text('Change password'),

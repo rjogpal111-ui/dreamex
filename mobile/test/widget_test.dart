@@ -132,4 +132,17 @@ void main() {
 
     expect(find.text('Find friends on Dreamex'), findsOneWidget);
   });
+
+  testWidgets('an unconfirmed email shows the code screen instead of the feed', (tester) async {
+    final controller = newController()
+      ..user = const User(id: 1, email: 'raj@example.com', username: 'raj', emailVerified: false)
+      ..status = AuthStatus.signedIn;
+
+    await tester.pumpWidget(DreamexApp(controller: controller));
+
+    expect(find.text('Confirm your email'), findsOneWidget);
+    expect(find.textContaining('raj@example.com'), findsOneWidget);
+    expect(find.text('Send a new code'), findsOneWidget);
+    expect(find.text('For you'), findsNothing);
+  });
 }

@@ -159,4 +159,21 @@ dreamex/
   `POST /api/auth/reset-password` sets the new password. Email goes through Brevo's web API because Render's free plan
   blocks SMTP. Needs `BREVO_API_KEY` and `MAIL_FROM` (a sender verified in Brevo).
 
-**Still to do:** Play Store release signing and listing.
+**Play Store release: done.** Signed bundle workflow, privacy policy, listing text and store graphics.
+
+**Report review and email confirmation: done.**
+
+- Flyway V9: report `status` (OPEN, RESOLVED, DISMISSED), `action`, `resolved_by`, `resolved_at`; users get
+  `banned_at` and `email_verified` (people who signed up earlier count as confirmed); `email_verifications`.
+- Moderators are the accounts listed in `ADMIN_EMAILS` (comma-separated, email must be confirmed).
+  `GET /api/admin/reports?status=open|closed&page=`, `GET /api/admin/reports/count`,
+  `POST /api/admin/reports/{id}/dismiss | remove-video | ban-user`, `POST /api/admin/users/{username}/unban`.
+  Everyone else gets 403. Removing a video or banning a person closes every open report about it.
+- Banned people cannot log in, their old token stops working (401 "suspended"), and their profile, videos and
+  search results are hidden.
+- Sign-up emails a 6-digit code (24 hours, 5 tries, one resend a minute). Until it is typed in
+  (`POST /api/users/me/verify-email`, resend at `/api/users/me/verify-email/resend`), the account can look around
+  but not post, comment, like, follow, message or report (403). A password reset by email also confirms the email.
+  Only switched on when Brevo email is set up; `REQUIRE_EMAIL_VERIFICATION=false` turns it off.
+- App: confirm-email screen after sign-up, "Review reports" in Settings for moderators (Open and Closed tabs,
+  watch the video, Dismiss, Remove video, Ban user, Unban), and the login screen says why you were logged out.

@@ -63,6 +63,7 @@ public class VideoService {
     @Transactional(readOnly = true)
     public VideoResponse get(Long viewerId, Long id) {
         Video video = videoRepository.findWithAuthorById(id)
+                .filter(v -> !v.getAuthor().isBanned())
                 .orElseThrow(() -> new ResourceNotFoundException("Video not found"));
         return toResponses(viewerId, List.of(video)).get(0);
     }
@@ -75,6 +76,17 @@ public class VideoService {
         if (!video.getAuthor().getId().equals(userId)) {
             throw new ForbiddenException("You can only delete your own videos");
         }
+        remove(video);
+    }
+
+    /** Takes a video down for breaking the rules. Moderators only: the caller checks that. */
+    @Transactional
+    public void removeAsModerator(Long videoId) {
+        remove(videoRepository.findById(videoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Video not found")));
+    }
+
+    private void remove(Video video) {
         String publicId = video.getPublicId();
         videoRepository.delete(video);
         videoRepository.flush();
@@ -85,7 +97,7 @@ public class VideoService {
     @Transactional(readOnly = true)
     public List<VideoResponse> latest(Long viewerId, int page) {
         List<Video> videos = viewerId == null
-                ? videoRepository.findAllByOrderByCreatedAtDescIdDesc(pageOf(page))
+                ? videoRepository.findByAuthorBannedAtIsNullOrderByCreatedAtDescIdDesc(pageOf(page))
                 : videoRepository.latestFor(viewerId, pageOf(page));
         return toResponses(viewerId, videos);
     }
@@ -103,7 +115,7 @@ public class VideoService {
             throw new ResourceNotFoundException("User not found");
         }
         return toResponses(viewerId,
-                videoRepository.findByAuthorUsernameOrderByCreatedAtDescIdDesc(name, pageOf(page)));
+                videoRepository.findByAuthorUsernameAndAuthorBannedAtIsNullOrderByCreatedAtDescIdDesc(name, pageOf(page)));
     }
 
     private static PageRequest pageOf(int page) {

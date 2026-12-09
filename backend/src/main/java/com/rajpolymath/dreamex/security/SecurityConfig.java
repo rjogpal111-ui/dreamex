@@ -25,10 +25,13 @@ import java.io.IOException;
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtFilter;
+    private final AccountStatusFilter accountStatusFilter;
     private final ObjectMapper objectMapper;
 
-    public SecurityConfig(JwtAuthenticationFilter jwtFilter, ObjectMapper objectMapper) {
+    public SecurityConfig(JwtAuthenticationFilter jwtFilter, AccountStatusFilter accountStatusFilter,
+                          ObjectMapper objectMapper) {
         this.jwtFilter = jwtFilter;
+        this.accountStatusFilter = accountStatusFilter;
         this.objectMapper = objectMapper;
     }
 
@@ -51,7 +54,8 @@ public class SecurityConfig {
                                 writeError(req, res, HttpStatus.UNAUTHORIZED, "Please log in to continue"))
                         .accessDeniedHandler((req, res, ex) ->
                                 writeError(req, res, HttpStatus.FORBIDDEN, "You are not allowed to do this")))
-                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(accountStatusFilter, JwtAuthenticationFilter.class);
         return http.build();
     }
 
@@ -59,6 +63,13 @@ public class SecurityConfig {
     @Bean
     public FilterRegistrationBean<JwtAuthenticationFilter> jwtFilterRegistration(JwtAuthenticationFilter filter) {
         FilterRegistrationBean<JwtAuthenticationFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
+
+    @Bean
+    public FilterRegistrationBean<AccountStatusFilter> accountStatusFilterRegistration(AccountStatusFilter filter) {
+        FilterRegistrationBean<AccountStatusFilter> registration = new FilterRegistrationBean<>(filter);
         registration.setEnabled(false);
         return registration;
     }

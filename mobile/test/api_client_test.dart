@@ -78,6 +78,64 @@ void main() {
           (e) => e.message, 'message', contains('Cannot reach the server'))),
     );
   });
+
+  test('verifyEmail sends the code and returns the confirmed account', () async {
+    final client = ApiClient(
+      baseUrl: 'http://server',
+      httpClient: MockClient((request) async {
+        expect(request.url.path, '/api/users/me/verify-email');
+        expect(request.headers['Authorization'], 'Bearer abc');
+        expect(jsonDecode(request.body)['code'], '123456');
+        return http.Response(jsonEncode({...userJson, 'emailVerified': true, 'admin': true}), 200);
+      }),
+    );
+
+    final user = await client.verifyEmail('abc', ' 123456 ');
+
+    expect(user.emailVerified, isTrue);
+    expect(user.isAdmin, isTrue);
+  });
+
+  test('older servers without the new fields count as confirmed, not admin', () {
+    final client = ApiClient(
+      baseUrl: 'http://server',
+      httpClient: MockClient((_) async => http.Response(jsonEncode(userJson), 200)),
+    );
+    expect(client.me('abc').then((u) => (u.emailVerified, u.isAdmin)), completion((true, false)));
+  });
+
+  test('reports are read with the video and the reported person', () async {
+    final client = ApiClient(
+      baseUrl: 'http://server',
+      httpClient: MockClient((request) async {
+        expect(request.url.path, '/api/admin/reports');
+        expect(request.url.queryParameters['status'], 'closed');
+        return http.Response(
+            jsonEncode([
+              {
+                'id': 3,
+                'reason': 'Spam',
+                'status': 'RESOLVED',
+                'action': 'USER_BANNED',
+                'createdAt': '2026-12-01T10:00:00',
+                'reporterUsername': 'ana',
+                'video': {'id': 9, 'videoUrl': 'http://v', 'thumbnailUrl': 'http://t', 'caption': 'hi'},
+                'reportedUser': {'id': 5, 'username': 'troll', 'banned': true},
+                'reportsOnTarget': 4,
+              }
+            ]),
+            200);
+      }),
+    );
+
+    final reports = await client.reports('abc', open: false);
+
+    expect(reports.single.actionText, 'User banned');
+    expect(reports.single.isOpen, isFalse);
+    expect(reports.single.video!.toVideo(reports.single.reportedUser!.toUser()).author.username, 'troll');
+    expect(reports.single.reportedUser!.banned, isTrue);
+    expect(reports.single.reportsOnTarget, 4);
+  });
 }
 
 class SocketLikeException implements Exception {
